@@ -47,8 +47,8 @@ const MIGRATIONS: ((sql: SqlStorage) => void)[] = [
         expires_at INTEGER NOT NULL
       );
     `),
-  // The pilot's dapur was listed as `main` on the bare domain; it is now one
-  // dapur among others, at its own address.
+  // The pilot's kitchen was listed as `main` on the bare domain; it is now one
+  // kitchen among others, at its own address.
   (sql) => {
     sql.exec(
       "UPDATE venues SET slug = ?, name = CASE name WHEN 'Dapur utama' THEN 'Dapurku' ELSE name END WHERE slug = 'main'",
@@ -68,7 +68,7 @@ const MIGRATIONS: ((sql: SqlStorage) => void)[] = [
       CREATE INDEX IF NOT EXISTS attempts_window_start ON attempts (window_start);
     `),
   // Admins an owner invites. Removing one keeps the row, marked revoked; an
-  // invitation only counts while the owner who made it still owns the dapur.
+  // invitation only counts while the owner who made it still owns the kitchen.
   (sql) =>
     sql.exec(`
       CREATE TABLE IF NOT EXISTS venue_admins (
@@ -81,11 +81,26 @@ const MIGRATIONS: ((sql: SqlStorage) => void)[] = [
       );
       CREATE INDEX IF NOT EXISTS venue_admins_email ON venue_admins (email);
     `),
+  // New emails counted towards the daily sign-up caps, once each. A row of a
+  // proven inbox (Google, or an opened link) stays so it is never counted again.
+  (sql) =>
+    sql.exec(`
+      CREATE TABLE IF NOT EXISTS signups (
+        email TEXT PRIMARY KEY,
+        ip_hash TEXT NOT NULL,
+        counted_at INTEGER NOT NULL,
+        verified INTEGER NOT NULL DEFAULT 0 CHECK (verified IN (0, 1))
+      );
+      CREATE INDEX IF NOT EXISTS signups_counted_at ON signups (counted_at);
+      CREATE INDEX IF NOT EXISTS signups_ip_hash ON signups (ip_hash, counted_at);
+    `),
 ]
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
 /**
- * The list of dapur, their owners' emails and one-time sign-in tokens. Each
- * dapur's data lives in its own VenueRoom; this holds no orders or menus.
+ * The list of kitchens, their owners' emails and one-time sign-in tokens. Each
+ * kitchen's data lives in its own VenueRoom; this holds no orders or menus.
  */
 export class Directory extends DurableObject<Env> {
   private sql: SqlStorage
@@ -150,7 +165,7 @@ export class Directory extends DurableObject<Env> {
       }))
   }
 
-  /** The dapur an email can open: as owner, or invited by the current owner. */
+  /** The kitchens an email can open: as owner, or invited by the current owner. */
   venuesOf(email: string): Venue[] {
     return this.rows(
       `SELECT slug, name, created_at, disabled, owner_email FROM venues v
@@ -178,6 +193,11 @@ export class Directory extends DurableObject<Env> {
       .map((row) => row.email)
   }
 
+  /** Whether this still-valid site sign-in is the owner of the kitchen at `slug`. */
+  isOwner(email: string, issuedAt: number, slug: string): boolean {
+    return this.owns(email, issuedAt, slug)
+  }
+
   private owns(email: string, issuedAt: number, slug: string) {
     return (
       this.sessionValid(email, issuedAt) &&
@@ -191,7 +211,7 @@ export class Directory extends DurableObject<Env> {
     )
   }
 
-  /** The owner invites another admin of their dapur. */
+  /** The owner invites another admin of their kitchen. */
   inviteAdmin(
     owner: string,
     issuedAt: number,
@@ -249,7 +269,7 @@ export class Directory extends DurableObject<Env> {
     this.sql.exec('UPDATE venues SET name = ? WHERE slug = ?', name, slug)
   }
 
-  /** False when the owner signed out everywhere (or lost a dapur) after `issuedAt`. */
+  /** False when the owner signed out everywhere (or lost a kitchen) after `issuedAt`. */
   private sessionValid(email: string, issuedAt: number) {
     if (!Number.isFinite(issuedAt)) return false
     const row = this.sql
@@ -286,12 +306,77 @@ export class Directory extends DurableObject<Env> {
     )
   }
 
-  /** True when the email can open at least one dapur. */
+  /** True when the email can open at least one kitchen. */
   knownEmail(email: string): boolean {
     return this.venuesOf(email).length > 0
   }
 
-  /** A signed-in owner adds a dapur of their own, up to `limit` of them. */
+  /**
+   * Whether a sign-in for `email` may go on under the daily sign-up caps.
+   * Emails with a kitchen are never counted; any other email counts once a
+   * day (once for good when `verified`), overall and against its address, so
+   * asking again for the same email uses up nothing.
+   */
+  allowSignup(
+    email: string,
+    ipHash: string,
+    verified: boolean,
+    limits: { perDay: number; perIpPerDay: number },
+  ): boolean {
+    const now = Date.now()
+    const since = now - DAY_MS
+    return this.ctx.storage.transactionSync(() => {
+      this.sql.exec(
+        'DELETE FROM signups WHERE verified = 0 AND counted_at <= ?',
+        since,
+      )
+      if (this.knownEmail(email)) return true
+      const row = this.sql
+        .exec<{ verified: number }>(
+          'SELECT verified FROM signups WHERE email = ?',
+          email,
+        )
+        .toArray()[0]
+      if (row) {
+        if (verified && row.verified === 0) {
+          this.sql.exec(
+            'UPDATE signups SET verified = 1 WHERE email = ?',
+            email,
+          )
+        }
+        return true
+      }
+      const total = this.sql
+        .exec<{ n: number }>(
+          'SELECT COUNT(*) AS n FROM signups WHERE counted_at > ?',
+          since,
+        )
+        .one().n
+      const fromIp = this.sql
+        .exec<{ n: number }>(
+          'SELECT COUNT(*) AS n FROM signups WHERE ip_hash = ? AND counted_at > ?',
+          ipHash,
+          since,
+        )
+        .one().n
+      if (total >= limits.perDay || fromIp >= limits.perIpPerDay) return false
+      this.sql.exec(
+        'INSERT INTO signups (email, ip_hash, counted_at, verified) VALUES (?, ?, ?, ?)',
+        email,
+        ipHash,
+        now,
+        verified ? 1 : 0,
+      )
+      return true
+    })
+  }
+
+  /** The email opened a sign-in link, so its inbox is real; it is not counted again. */
+  markSignupVerified(email: string) {
+    this.sql.exec('UPDATE signups SET verified = 1 WHERE email = ?', email)
+  }
+
+  /** A signed-in owner adds a kitchen of their own, up to `limit` of them. */
   addOwned(
     slug: string,
     name: string,
@@ -329,7 +414,7 @@ export class Directory extends DurableObject<Env> {
     this.sql.exec('DELETE FROM venues WHERE slug = ?', slug)
   }
 
-  /** Whether `email` may open the dapur at `slug`: theirs and switched on. */
+  /** Whether `email` may open the kitchen at `slug`: theirs and switched on. */
   private canOpen(email: string, slug: string | null) {
     return this.venuesOf(email).some((v) => v.slug === slug && !v.disabled)
   }
@@ -365,7 +450,7 @@ export class Directory extends DurableObject<Env> {
       )
       if (old && old !== email) {
         this.signOutOwner(old)
-        // The old owner's invitations end with them, even if the dapur comes back.
+        // The old owner's invitations end with them, even if the kitchen comes back.
         this.sql.exec(
           'UPDATE venue_admins SET revoked_at = ? WHERE slug = ? AND revoked_at IS NULL',
           Date.now(),
@@ -377,7 +462,7 @@ export class Directory extends DurableObject<Env> {
 
   /**
    * Stores a one-time token (only its hash). Any email may sign in, which is
-   * how a new owner signs up; a handoff token needs a dapur they own or were invited to.
+   * how a new owner signs up; a handoff token needs a kitchen they own or were invited to.
    */
   issueToken(
     kind: TokenKind,
@@ -406,7 +491,7 @@ export class Directory extends DurableObject<Env> {
     return true
   }
 
-  /** Spends a token once; its email, or null when unknown, used, expired or for another dapur. */
+  /** Spends a token once; its email, or null when unknown, used, expired or for another kitchen. */
   takeToken(kind: TokenKind, hash: string, slug: string | null): string | null {
     return this.ctx.storage.transactionSync(() => {
       const row = this.sql
@@ -419,7 +504,7 @@ export class Directory extends DurableObject<Env> {
       if (!row) return null
       this.sql.exec('DELETE FROM tokens WHERE hash = ?', hash)
       if (row.expires_at < Date.now() || row.slug !== slug) return null
-      // A pass works only while the dapur is still theirs and switched on.
+      // A pass works only while the kitchen is still theirs and switched on.
       if (kind === 'handoff' && !this.canOpen(row.email, slug)) return null
       return row.email
     })

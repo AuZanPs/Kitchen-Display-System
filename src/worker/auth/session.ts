@@ -54,8 +54,8 @@ export async function isSuperPassword(env: Env, candidate: string) {
 }
 
 /**
- * The admin cookie names its dapur, so it never works at another one, and the
- * dapur's session epoch, so a password change or switch-off signs it out.
+ * The admin cookie names its kitchen, so it never works at another one, and the
+ * kitchen's session epoch, so a password change or switch-off signs it out.
  */
 export async function setAdminSession(c: Ctx, room: string, epoch: string) {
   const secret = sessionSecret(c.env)
@@ -85,11 +85,19 @@ export async function adminEpoch(c: Ctx, room: string): Promise<string | null> {
   return safeEqual(signature, expected) ? epoch : null
 }
 
+/**
+ * Signed together with a hash of the current super admin password, so
+ * changing SUPER_ADMIN_PASSWORD ends every console session at once.
+ */
+async function superMessage(env: Env, exp: string | number) {
+  return `super.v2.${await sha256Hex(env.SUPER_ADMIN_PASSWORD ?? '')}.${exp}`
+}
+
 export async function setSuperSession(c: Ctx) {
   const secret = sessionSecret(c.env)
   if (!secret) throw new Error('SESSION_SECRET is not configured')
   const exp = Date.now() + SUPER_TTL_S * 1000
-  const signature = await hmacHex(secret, `super.${exp}`)
+  const signature = await hmacHex(secret, await superMessage(c.env, exp))
   setCookie(c, SUPER_COOKIE, `${exp}.${signature}`, {
     ...cookieOptions(c, SUPER_TTL_S),
     sameSite: 'Strict',
@@ -105,8 +113,16 @@ export async function hasSuperSession(c: Ctx): Promise<boolean> {
   const value = getCookie(c, SUPER_COOKIE)
   if (!secret || !value || !c.env.SUPER_ADMIN_PASSWORD) return false
   const [exp, signature] = value.split('.')
-  if (!exp || !signature || !(Number(exp) > Date.now())) return false
-  return safeEqual(signature, await hmacHex(secret, `super.${exp}`))
+  if (
+    !exp ||
+    !signature ||
+    !DIGITS.test(exp) ||
+    !(Number(exp) > Date.now())
+  ) {
+    return false
+  }
+  const expected = await hmacHex(secret, await superMessage(c.env, exp))
+  return safeEqual(signature, expected)
 }
 
 /** An owner signed in on the site (bare domain) with an emailed link. */

@@ -5,5 +5,17 @@ ADMIN_PASSWORD=change-me
 SESSION_SECRET=replace-with-64-hex-chars-from-openssl-rand-hex-32
 # Super admin console at console.<BASE_HOST>, at least 16 characters. Production: wrangler secret put SUPER_ADMIN_PASSWORD
 SUPER_ADMIN_PASSWORD=change-me-to-16-or-more-chars
-# Locally each dapur lives at <slug>.localhost:5173 and the console at console.localhost:5173.
+# Locally each kitchen lives at <slug>.localhost:5173 and the console at console.localhost:5173.
 BASE_HOST=localhost
+# Optional: "Continue with Google" on the site. Create an OAuth client (type: Web application)
+# in Google Cloud and add both redirect URIs:
+#   https://<BASE_HOST>/api/site/auth/google/callback
+#   https://www.<BASE_HOST>/api/site/auth/google/callback
+# For local testing also add http://localhost:5173/api/site/auth/google/callback.
+# Production: wrangler secret put GOOGLE_CLIENT_ID and wrangler secret put GOOGLE_CLIENT_SECRET
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+# Turnstile secret for the sign-in form, from the same widget as TURNSTILE_SITE_KEY in wrangler.jsonc.
+# Required outside development whenever TURNSTILE_SITE_KEY is set: without it email sign-in answers 503.
+# Production: wrangler secret put TURNSTILE_SECRET_KEY
+# TURNSTILE_SECRET_KEY=

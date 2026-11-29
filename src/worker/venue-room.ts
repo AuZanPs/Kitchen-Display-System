@@ -69,6 +69,7 @@ import {
   insertChallenge,
   isLockedOut,
   listDevices,
+  liveChallenges,
   pollChallenge,
   revokeDevice,
   touchDevice,
@@ -113,6 +114,13 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const MINUTE_MS = 60 * 1000
 const MAX_CLIENT_MESSAGE = 16 * 1024
 const RECEIPT_GAP_MS = 500
+/** Wrong admin passwords one kitchen takes in a day, from all addresses together. */
+export const ADMIN_WRONG_PER_DAY = 50
+const ADMIN_DAY_KEY = 'admin-login-day'
+/** Pairing codes one kitchen keeps open at once. */
+export const MAX_LIVE_CHALLENGES = 20
+/** Pairing codes one kitchen hands out per ten minutes, from all addresses together. */
+export const ENROLL_PER_ROOM = 60
 /** WebSocket close code sent to a revoked device. */
 export const CLOSE_REVOKED = 4001
 
@@ -154,7 +162,7 @@ export class VenueRoom extends DurableObject<Env> {
   private tvControl: TvControl = { paused: false, page: 0 }
   /** Last receipt write per TV; a TV sends at most one a second, so more is noise. */
   private lastReceiptAt = new Map<string, number>()
-  /** Rooms named `venue:<slug>` belong to a dapur the super admin created. */
+  /** Rooms named `venue:<slug>` belong to a kitchen the super admin created. */
   private readonly tenant: boolean
   private provisioned = true
 
@@ -167,7 +175,7 @@ export class VenueRoom extends DurableObject<Env> {
       new WebSocketRequestResponsePair('ping', 'pong'),
     )
     ctx.blockConcurrencyWhile(async () => {
-      // A dapur nobody created stays empty, so probing addresses writes nothing.
+      // A kitchen nobody created stays empty, so probing addresses writes nothing.
       if (this.tenant && !this.hasTables()) {
         this.provisioned = false
         return
@@ -195,14 +203,14 @@ export class VenueRoom extends DurableObject<Env> {
     }
   }
 
-  /** A dapur the super admin never created answers 404 to everyone. */
+  /** A kitchen the super admin never created answers 404 to everyone. */
   private missing(): Failure | null {
     return this.provisioned
       ? null
       : fail(404, 'not_found', 'This kitchen was not found.')
   }
 
-  /** Why this dapur answers nobody right now, if it doesn't. */
+  /** Why this kitchen answers nobody right now, if it doesn't. */
   private closed(): Failure | null {
     const missing = this.missing()
     if (missing) return missing
@@ -212,7 +220,7 @@ export class VenueRoom extends DurableObject<Env> {
     return null
   }
 
-  /** The super admin creates the dapur: tables, sample menu, name, admin password. */
+  /** The super admin creates the kitchen: tables, sample menu, name, admin password. */
   async provision(input: {
     name: string
     adminPassword: string
@@ -231,19 +239,48 @@ export class VenueRoom extends DurableObject<Env> {
     return ok({ name: input.name })
   }
 
-  /** Super admin: a new admin password signs nobody out but works at once. */
+  /**
+   * Super admin or owner: the new admin password works at once, everyone
+   * signed in as admin is signed out, and a day's lockout from wrong
+   * passwords is lifted.
+   */
   async setAdminPassword(password: string): Promise<Result<null>> {
     const missing = this.missing()
     if (missing) return missing
     const hashed = await hashAdminPassword(password)
     this.ctx.storage.transactionSync(() => {
       setMeta(this.db, 'admin_password', hashed)
+      this.clearAdminLockout()
       this.newAdminEpoch()
     })
     return ok(null)
   }
 
-  /** Super admin: a disabled dapur refuses every screen until switched back on. */
+  /**
+   * The owner changed: every admin is signed out and the admin password is
+   * replaced by a random one nobody knows, so whoever knew the old one is
+   * locked out. The new owner gets in through the site and sets a password.
+   */
+  async resetAdminAccess(): Promise<Result<null>> {
+    const missing = this.missing()
+    if (missing) return missing
+    const hashed = await hashAdminPassword(randomHex(32))
+    this.ctx.storage.transactionSync(() => {
+      setMeta(this.db, 'admin_password', hashed)
+      this.clearAdminLockout()
+      this.newAdminEpoch()
+    })
+    return ok(null)
+  }
+
+  private clearAdminLockout() {
+    this.db
+      .delete(schema.rateLimits)
+      .where(eq(schema.rateLimits.key, ADMIN_DAY_KEY))
+      .run()
+  }
+
+  /** Super admin: a disabled kitchen refuses every screen until switched back on. */
   async setDisabled(disabled: boolean): Promise<Result<null>> {
     const missing = this.missing()
     if (missing) return missing
@@ -255,7 +292,7 @@ export class VenueRoom extends DurableObject<Env> {
     return ok(null)
   }
 
-  /** Signs out every admin cookie of this dapur, open admin pages included. */
+  /** Signs out every admin cookie of this kitchen, open admin pages included. */
   private newAdminEpoch() {
     setMeta(this.db, 'admin_epoch', randomHex(4))
     for (const ws of this.ctx.getWebSockets(`device:${ADMIN_ACTOR.deviceId}`)) {
@@ -269,7 +306,7 @@ export class VenueRoom extends DurableObject<Env> {
 
   /**
    * Gate for admin-only calls. The Worker checks only the cookie's signature,
-   * so the room refuses a closed dapur and an epoch a password change or
+   * so the room refuses a closed kitchen and an epoch a password change or
    * switch-off has retired.
    */
   private adminRefused(credentials: Credentials): Failure | null {
@@ -281,7 +318,7 @@ export class VenueRoom extends DurableObject<Env> {
     return current ? null : unauthenticated()
   }
 
-  /** Admin sign-in for this dapur; the original dapur falls back to the secret. */
+  /** Admin sign-in for this kitchen; the original kitchen falls back to the secret. */
   async adminLogin(
     ipHash: string,
     password: string,
@@ -292,16 +329,32 @@ export class VenueRoom extends DurableObject<Env> {
     if (!this.allowAttempt(`admin-login:${ipHash}`, 5, MINUTE_MS)) {
       return fail(429, 'rate_limited', 'Too many attempts. Wait one minute.')
     }
+    // Guesses from many addresses share one daily cap of misses, like staff
+    // PINs. The owner still gets in from the site, and a new password lifts it.
+    const now = Date.now()
+    if (
+      isLockedOut(this.db, ADMIN_DAY_KEY, ADMIN_WRONG_PER_DAY, DAY_MS, now)
+    ) {
+      return fail(
+        429,
+        'rate_limited',
+        'Too many wrong passwords today. Open the kitchen from your account instead.',
+      )
+    }
     const stored = getMeta(this.db, 'admin_password')
     const matches = stored
       ? await adminPasswordMatches(stored, password)
       : !this.tenant && (await envPasswordMatches(this.env, password))
-    return matches
-      ? ok({ epoch: this.adminEpoch() })
-      : fail(401, 'unauthenticated', 'Wrong password.')
+    if (!matches) {
+      this.ctx.storage.transactionSync(() =>
+        allowAttempt(this.db, ADMIN_DAY_KEY, ADMIN_WRONG_PER_DAY, DAY_MS, now),
+      )
+      return fail(401, 'unauthenticated', 'Wrong password.')
+    }
+    return ok({ epoch: this.adminEpoch() })
   }
 
-  /** Super admin: the name shown on this dapur's admin page. */
+  /** Super admin: the name shown on this kitchen's admin page. */
   async rename(name: string): Promise<Result<null>> {
     const missing = this.missing()
     if (missing) return missing
@@ -324,7 +377,7 @@ export class VenueRoom extends DurableObject<Env> {
     return ok({ epoch: this.adminEpoch() })
   }
 
-  /** The signed-in admin's dapur name; refused once the dapur is closed. */
+  /** The signed-in admin's kitchen name; refused once the kitchen is closed. */
   async adminSession(
     credentials: Credentials,
   ): Promise<Result<{ venueName: string | null }>> {
@@ -542,18 +595,31 @@ export class VenueRoom extends DurableObject<Env> {
     const refused = this.adminRefused(credentials)
     if (refused) return refused
     if (id === null && adminStaff(this.db).length >= STAFF_LIMITS.maxPerVenue) {
-      return fail(
-        409,
-        'limit_reached',
-        `At most ${STAFF_LIMITS.maxPerVenue} staff members on the Free plan.`,
-      )
+      return this.staffLimitReached()
     }
     const pin = input.pin ? await hashPin(input.pin) : null
-    const staff = this.ctx.storage.transactionSync(() =>
-      saveStaff(this.db, id, input, pin, Date.now()),
-    )
+    // Counted again in the same transaction as the insert: two requests can
+    // both pass the check above while their PINs are hashed.
+    const staff = this.ctx.storage.transactionSync(() => {
+      if (
+        id === null &&
+        adminStaff(this.db).length >= STAFF_LIMITS.maxPerVenue
+      ) {
+        return 'full' as const
+      }
+      return saveStaff(this.db, id, input, pin, Date.now())
+    })
+    if (staff === 'full') return this.staffLimitReached()
     if (!staff) return fail(404, 'not_found', 'Staff member not found.')
     return ok({ staff }, id === null ? 201 : 200)
+  }
+
+  private staffLimitReached(): Failure {
+    return fail(
+      409,
+      'limit_reached',
+      `At most ${STAFF_LIMITS.maxPerVenue} staff members on the Free plan.`,
+    )
   }
 
   async getBoard(credentials: Credentials): Promise<Result<BoardMessage>> {
@@ -781,8 +847,15 @@ export class VenueRoom extends DurableObject<Env> {
   async startEnrollment(ipHash: string): Promise<Result<Challenge>> {
     const closed = this.closed()
     if (closed) return closed
-    if (!this.allowAttempt(`enroll:${ipHash}`, 10, 10 * MINUTE_MS)) {
+    // Per address first, so one noisy address does not use up the kitchen's share.
+    if (
+      !this.allowAttempt(`enroll:${ipHash}`, 10, 10 * MINUTE_MS) ||
+      !this.allowAttempt('enroll-room', ENROLL_PER_ROOM, 10 * MINUTE_MS)
+    ) {
       return fail(429, 'rate_limited', 'Too many attempts. Please wait.')
+    }
+    if (liveChallenges(this.db, Date.now()) >= MAX_LIVE_CHALLENGES) {
+      return this.tooManyCodes()
     }
     const pollSecret = randomHex(32)
     const secretHash = await sha256Hex(pollSecret)
@@ -792,9 +865,18 @@ export class VenueRoom extends DurableObject<Env> {
       const code = randomCode()
       const codeHash = await sha256Hex(code)
       const now = Date.now()
-      const stored = this.ctx.storage.transactionSync(() =>
-        insertChallenge(this.db, { id, codeHash, secretHash, ipHash }, now),
-      )
+      // Counted again with the insert, since hashing let other requests in.
+      const stored = this.ctx.storage.transactionSync(() => {
+        if (liveChallenges(this.db, now) >= MAX_LIVE_CHALLENGES) {
+          return 'full' as const
+        }
+        return insertChallenge(
+          this.db,
+          { id, codeHash, secretHash, ipHash },
+          now,
+        )
+      })
+      if (stored === 'full') return this.tooManyCodes()
       if (stored) {
         return ok({
           challengeId: id,
@@ -805,6 +887,14 @@ export class VenueRoom extends DurableObject<Env> {
       }
     }
     return fail(429, 'rate_limited', 'Try again in a moment.')
+  }
+
+  private tooManyCodes(): Failure {
+    return fail(
+      429,
+      'rate_limited',
+      `${MAX_LIVE_CHALLENGES} devices are already waiting for approval. Approve them or wait five minutes for their codes to expire, then try again.`,
+    )
   }
 
   async approveEnrollment(credentials: Credentials, input: Approve) {
@@ -960,7 +1050,7 @@ async function adminPasswordMatches(stored: string, candidate: string) {
   return secretMatches(candidate, salt, hash)
 }
 
-/** The original dapur's password from the ADMIN_PASSWORD secret, until one is set. */
+/** The original kitchen's password from the ADMIN_PASSWORD secret, until one is set. */
 async function envPasswordMatches(env: Env, candidate: string) {
   if (!env.ADMIN_PASSWORD) return false
   return sameSecret(candidate, env.ADMIN_PASSWORD)

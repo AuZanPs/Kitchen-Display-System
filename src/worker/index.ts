@@ -23,7 +23,7 @@ const MAX_BODY_BYTES = 64 * 1024
 const sameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
   const url = new URL(c.req.url)
   const isOauthCallback =
-    c.req.method === 'GET' && url.pathname === '/api/site/auth/google/callback'
+    c.req.method === 'GET' && c.req.path === '/api/site/auth/google/callback'
   if (!isOauthCallback && c.req.header('Sec-Fetch-Site') === 'cross-site') {
     return refuse(c, 403, 'Cross-site request rejected.')
   }
@@ -36,11 +36,12 @@ const sameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
 }
 
 /**
- * Dapur routes answer only on a dapur's host, console routes only on the
+ * Kitchen routes answer only on a kitchen's host, console routes only on the
  * console host, so a cookie or request can never cross between them.
  */
 const scope: MiddlewareHandler<AppEnv> = async (c, next) => {
-  const path = new URL(c.req.url).pathname
+  // The decoded path, the same one the router matches routes on.
+  const path = c.req.path
   if (path === '/api/health' || path === '/api/place') return next()
   const place = placeOf(c)
   const kind = path.startsWith('/api/super/')
@@ -49,6 +50,25 @@ const scope: MiddlewareHandler<AppEnv> = async (c, next) => {
       ? 'site'
       : 'venue'
   if (place.kind !== kind) return notFound(c)
+  await next()
+}
+
+/**
+ * No API path needs percent-encoding, and an encoded one could read as one
+ * route to a check and as another to the router, so all of them are refused.
+ */
+const plainPath: MiddlewareHandler<AppEnv> = async (c, next) => {
+  if (new URL(c.req.url).pathname.includes('%')) {
+    return c.json(
+      {
+        error: {
+          code: 'invalid_input',
+          message: 'This address is not valid.',
+        },
+      },
+      400,
+    )
+  }
   await next()
 }
 
@@ -62,6 +82,7 @@ app.use('/api/*', async (c, next) => {
   await apiHeaders(c, next)
   c.header('Cache-Control', 'no-store')
 })
+app.use('/api/*', plainPath)
 app.use('/api/*', scope)
 app.use('/api/*', sameOrigin)
 app.use(
@@ -104,7 +125,7 @@ app.get('/api/health', (c) =>
   c.json({ ok: true, environment: c.env.ENVIRONMENT }),
 )
 
-// Which kind of host this is, so one app can show the site, a dapur or the console.
+// Which kind of host this is, so one app can show the site, a kitchen or the console.
 app.get('/api/place', (c) => c.json({ kind: placeOf(c).kind }))
 
 // Each group carries its full paths; `scope` above decides which host answers.

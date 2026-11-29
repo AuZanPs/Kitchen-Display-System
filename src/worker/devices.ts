@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull } from 'drizzle-orm'
+import { and, count, desc, eq, gt, isNull } from 'drizzle-orm'
 import type { Approve } from '../shared/devices'
 import { safeEqual } from './auth/crypto'
 import { type Db, schema } from './db'
@@ -10,7 +10,7 @@ const MAX_POLL_ATTEMPTS = 5
 /** Who is calling, as the Worker understood the request. */
 export type Credentials =
   | { kind: 'none' }
-  /** `epoch` is the dapur's admin session version the cookie was signed with. */
+  /** `epoch` is the kitchen's admin session version the cookie was signed with. */
   | { kind: 'admin'; epoch: string }
   | {
       kind: 'device'
@@ -76,6 +76,22 @@ export function allowAttempt(
     .where(eq(schema.rateLimits.key, key))
     .run()
   return true
+}
+
+/** Pairing codes still open: not used up and not expired, approved or not. */
+export function liveChallenges(db: Db, now: number): number {
+  return (
+    db
+      .select({ n: count() })
+      .from(schema.enrollChallenges)
+      .where(
+        and(
+          isNull(schema.enrollChallenges.consumedAt),
+          gt(schema.enrollChallenges.expiresAt, now),
+        ),
+      )
+      .get()?.n ?? 0
+  )
 }
 
 /** Stores a new challenge unless its code collides with a live one. */

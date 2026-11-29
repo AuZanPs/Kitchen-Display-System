@@ -26,7 +26,7 @@ import {
   slugParam,
 } from './common'
 
-// Super admin console (console.<base domain>): creates and manages every dapur.
+// Super admin console (console.<base domain>): creates and manages every kitchen.
 const SUPER_LOGIN_WINDOW_MS = 15 * 60 * 1000
 
 const requireSuper: MiddlewareHandler<AppEnv> = async (c, next) => {
@@ -35,7 +35,7 @@ const requireSuper: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next()
 }
 
-/** The room of a dapur the directory knows, or null. */
+/** The room of a kitchen the directory knows, or null. */
 async function knownRoom(env: Env, slug: string) {
   if (!(await directory(env).has(slug))) return null
   return roomBySlug(env, slug)
@@ -93,13 +93,19 @@ superConsole.post(
         ),
       )
     }
-    const result = await roomBySlug(c.env, slug).provision({
-      name,
-      adminPassword,
-    })
-    if (!result.ok) {
+    // Whatever goes wrong, the address is not left taken by a kitchen that never opened.
+    try {
+      const result = await roomBySlug(c.env, slug).provision({
+        name,
+        adminPassword,
+      })
+      if (!result.ok) {
+        await dir.remove(slug)
+        return reply(c, result)
+      }
+    } catch (err) {
       await dir.remove(slug)
-      return reply(c, result)
+      throw err
     }
     return c.json({ slug, name }, 201)
   },
@@ -146,9 +152,11 @@ superConsole.put(
     const room = await knownRoom(c.env, slug)
     if (!room) return notFound(c)
     await directory(c.env).setOwner(slug, c.req.valid('json').ownerEmail)
-    // A new owner means the old one's admin sessions end too.
-    const signedOut = await room.signOutAdmins()
-    if (!signedOut.ok) return reply(c, signedOut)
+    // A new owner means the old one's admin sessions end too, and the admin
+    // password they knew stops working. The new owner opens the kitchen from
+    // the site and sets a password of their own there.
+    const reset = await room.resetAdminAccess()
+    if (!reset.ok) return reply(c, reset)
     return c.body(null, 204)
   },
 )
