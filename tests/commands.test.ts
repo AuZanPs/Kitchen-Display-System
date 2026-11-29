@@ -68,7 +68,7 @@ describe('order lifecycle', () => {
 
   it('needs the allergy acknowledged before accepting', async () => {
     const { orderId } = await createOrder({
-      lines: [line({ allergy: 'Udang' })],
+      lines: [line({ allergy: 'Shrimp' })],
     })
     const error = await rejected(
       await postCommand(orderId, { type: 'accept', expectedVersion: 1 }),
@@ -155,7 +155,7 @@ describe('changes', () => {
     let order = await boardOrder(orderId)
     expect(order.changePending).toBe(true)
     expect(order.pendingChanges).toEqual([
-      { version: 3, kind: 'add_lines', summary: 'Add 2× Es Teh Lemon' },
+      { version: 3, kind: 'add_lines', summary: 'Add 2× Iced Lemon Tea' },
     ])
     expect(order.lines.at(-1)?.addedInVersion).toBe(3)
 
@@ -178,7 +178,7 @@ describe('changes', () => {
     await command(orderId, {
       type: 'addLines',
       expectedVersion: 2,
-      lines: [line({ allergy: 'Kacang' })],
+      lines: [line({ allergy: 'Peanuts' })],
     })
     const error = await rejected(
       await postCommand(orderId, { type: 'ackChange', expectedVersion: 3 }),
@@ -208,7 +208,7 @@ describe('changes', () => {
     expect(linked).toMatchObject({
       linkedTo: original.orderId,
       status: 'new',
-      table: 'Meja 7',
+      table: 'Table 7',
     })
     expect((await boardOrder(original.orderId)).lines).toHaveLength(1)
   })
@@ -222,11 +222,11 @@ describe('changes', () => {
     })
     const order = await boardOrder(orderId)
     expect(order).toMatchObject({
-      table: 'Meja 3',
+      table: 'Table 3',
       changePending: true,
       version: 2,
     })
-    expect(order.pendingChanges[0]?.summary).toBe('Moved from Meja 7 to Meja 3')
+    expect(order.pendingChanges[0]?.summary).toBe('Moved from Table 7 to Table 3')
 
     const same = await rejected(
       await postCommand(orderId, {
@@ -249,7 +249,7 @@ describe('changes', () => {
       tableId: 't01',
     })
     expect(await boardOrder(orderId)).toMatchObject({
-      table: 'Meja 1',
+      table: 'Table 1',
       changePending: false,
       status: 'ready',
     })
@@ -290,13 +290,13 @@ describe('cancellation', () => {
     await command(orderId, {
       type: 'managerCancel',
       expectedVersion: 1,
-      reason: 'Pesanan ganda',
+      reason: 'Duplicate order',
     })
     expect((await boardOrder(orderId)).status).toBe('cancelled')
     const events = await getHistory(orderId)
     expect(events.at(-1)).toMatchObject({
       type: 'managerCancel',
-      summary: 'Cancelled by manager: Pesanan ganda',
+      summary: 'Cancelled by manager: Duplicate order',
     })
   })
 

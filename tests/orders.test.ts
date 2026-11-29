@@ -47,11 +47,11 @@ describe('POST /api/orders', () => {
         line({
           qty: 3,
           optionIds: ['extra-pedas', 'telur-ceplok'],
-          note: 'Tanpa kerupuk',
+          note: 'No crackers',
         }),
         line({ menuItemId: 'es-teh-lemon', qty: 1, optionIds: [] }),
       ],
-      orderNote: 'Antar bersamaan',
+      orderNote: 'Serve together',
     })
     const order = (await getBoard()).orders.find(
       (o) => o.id === created.orderId,
@@ -61,22 +61,22 @@ describe('POST /api/orders', () => {
       status: 'new',
       version: 1,
       takeaway: false,
-      table: 'Meja 7',
-      orderNote: 'Antar bersamaan',
+      table: 'Table 7',
+      orderNote: 'Serve together',
       changePending: false,
       cancelRequested: false,
       shownOnTv: false,
     })
     expect(order?.lines).toMatchObject([
       {
-        name: 'Nasi Goreng Kampung',
+        name: 'Kampung Fried Rice',
         qty: 3,
-        modifiers: ['Extra pedas', 'Telur ceplok'],
-        note: 'Tanpa kerupuk',
+        modifiers: ['Extra spicy', 'Fried egg'],
+        note: 'No crackers',
         allergy: null,
         addedInVersion: 1,
       },
-      { name: 'Es Teh Lemon', qty: 1, modifiers: [], note: null },
+      { name: 'Iced Lemon Tea', qty: 1, modifiers: [], note: null },
     ])
     expect(await countRows('order_events', created.orderId)).toBe(1)
   })

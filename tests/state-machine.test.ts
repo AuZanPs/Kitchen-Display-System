@@ -342,39 +342,39 @@ describe('command roles', () => {
 describe('chooseOptions', () => {
   const groups: ModifierGroup[] = [
     {
-      id: 'pedas',
-      name: 'Level pedas',
+      id: 'spice',
+      name: 'Spice level',
       required: true,
       multi: false,
       options: [
-        { id: 'tidak', name: 'Tidak pedas', priceDeltaIdr: 0 },
-        { id: 'extra', name: 'Extra pedas', priceDeltaIdr: 0 },
+        { id: 'mild', name: 'Not spicy', priceDeltaIdr: 0 },
+        { id: 'extra', name: 'Extra spicy', priceDeltaIdr: 0 },
       ],
     },
     {
-      id: 'tambahan',
-      name: 'Tambahan',
+      id: 'addons',
+      name: 'Add-ons',
       required: false,
       multi: true,
       options: [
-        { id: 'telur', name: 'Telur', priceDeltaIdr: 5000 },
-        { id: 'keju', name: 'Keju', priceDeltaIdr: 7000 },
+        { id: 'egg', name: 'Egg', priceDeltaIdr: 5000 },
+        { id: 'cheese', name: 'Cheese', priceDeltaIdr: 7000 },
       ],
     },
   ]
 
   it('returns names in menu order and the price delta', () => {
-    expect(chooseOptions(groups, ['keju', 'extra', 'telur'])).toEqual({
+    expect(chooseOptions(groups, ['cheese', 'extra', 'egg'])).toEqual({
       ok: true,
-      names: ['Extra pedas', 'Telur', 'Keju'],
+      names: ['Extra spicy', 'Egg', 'Cheese'],
       priceDeltaIdr: 12000,
     })
   })
   it.each([
-    ['a required group is empty', ['telur']],
-    ['a single-choice group has two', ['tidak', 'extra']],
-    ['an option is unknown', ['tidak', 'nanas']],
-    ['an option is repeated', ['tidak', 'telur', 'telur']],
+    ['a required group is empty', ['egg']],
+    ['a single-choice group has two', ['mild', 'extra']],
+    ['an option is unknown', ['mild', 'pineapple']],
+    ['an option is repeated', ['mild', 'egg', 'egg']],
   ])('fails when %s', (_, ids) => {
     expect(chooseOptions(groups, ids).ok).toBe(false)
   })

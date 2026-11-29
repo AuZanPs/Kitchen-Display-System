@@ -22,7 +22,7 @@ export function StaffSignIn({
   device: string
   onSignedIn: () => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [staff, setStaff] = useState<StaffMember[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [picked, setPicked] = useState<StaffMember | null>(null)
@@ -62,9 +62,9 @@ export function StaffSignIn({
                     onClick={() => setPicked(member)}
                     className="state flex min-h-24 w-full items-center gap-4 rounded-md px-4 text-left text-lg font-medium transition-[background-color,scale] duration-150 active:scale-[0.98] [--bg:var(--color-wash)]"
                   >
-                    <Monogram name={localizeStaff(member.name, lang)} />
+                    <Monogram name={localizeStaff(member.name)} />
                     <span className="min-w-0 break-words">
-                      {localizeStaff(member.name, lang)}
+                      {localizeStaff(member.name)}
                     </span>
                   </button>
                 </li>
@@ -106,7 +106,7 @@ function PinPad({
   onBack: () => void
   onSignedIn: () => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [pin, setPin] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [shakes, setShakes] = useState(0)
@@ -157,10 +157,10 @@ function PinPad({
         <IconButton label={t('back')} onClick={onBack}>
           <ArrowLeft size={22} aria-hidden />
         </IconButton>
-        <Monogram name={localizeStaff(member.name, lang)} />
+        <Monogram name={localizeStaff(member.name)} />
         <div className="grid min-w-0">
           <h2 className="text-xl font-medium break-words">
-            {localizeStaff(member.name, lang)}
+            {localizeStaff(member.name)}
           </h2>
           <p className="text-ink-soft">{t('enterPin')}</p>
         </div>
@@ -242,7 +242,7 @@ export function StaffChip({
   name: string
   onSignedOut: () => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   return (
     <Button
       variant="tonal"
@@ -253,7 +253,7 @@ export function StaffChip({
         onSignedOut()
       }}
     >
-      <span className="max-w-32 truncate">{localizeStaff(name, lang)}</span>
+      <span className="max-w-32 truncate">{localizeStaff(name)}</span>
     </Button>
   )
 }

@@ -44,7 +44,7 @@ function Kitchen({
   refresh: () => void
 }) {
   const device = session.label
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const { board, lastMessageAt, startedAt, serverOffsetMs } = useBoardSocket()
   const now = useNow(1000)
   const snackbar = useSnackbar()
@@ -153,7 +153,7 @@ function Kitchen({
                         ticketNo={order.ticketNo}
                         where={whereLabel(order, t)}
                         takeaway={order.takeaway}
-                        lines={boardLines(order, lang)}
+                        lines={boardLines(order)}
                         orderNote={order.orderNote}
                         aside={
                           <span
@@ -186,7 +186,7 @@ function Kitchen({
                                     key={change.version}
                                     className="pl-6 font-normal"
                                   >
-                                    {localizeSummary(change.summary, lang)}
+                                    {localizeSummary(change.summary)}
                                   </span>
                                 ))}
                               </div>

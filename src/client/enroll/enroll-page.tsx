@@ -3,10 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
 import { type Challenge, challengeSchema } from '../../shared/devices'
-import { LanguageToggle } from '../app-bar'
 import { formatTime, useI18n } from '../i18n'
 import { api } from '../lib/api'
-import { localizeError } from '../lib/commands'
 import {
   CenterNote,
   HOME_BY_ROLE,
@@ -30,14 +28,13 @@ type State =
   | { status: 'error'; message: string }
 
 export function EnrollPage() {
-  const { lang } = useI18n()
   const { state: session } = useSession()
   if (session.status === 'ok') {
     return <Navigate to={HOME_BY_ROLE[session.session.role]} replace />
   }
   if (session.status === 'loading') return null
   if (session.status === 'closed') {
-    return <CenterNote>{localizeError(session.message, lang)}</CenterNote>
+    return <CenterNote>{session.message}</CenterNote>
   }
   return <Pairing />
 }
@@ -105,9 +102,7 @@ function Pairing() {
 
   return (
     <main className="grid min-h-dvh grid-rows-[auto_1fr_auto] bg-surface">
-      <div className="flex justify-end p-4">
-        <LanguageToggle />
-      </div>
+      <div aria-hidden className="h-19" />
       <section className="mx-auto grid w-full max-w-2xl content-center justify-items-center gap-8 px-6 text-center">
         <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
           {t('enrollTitle')}

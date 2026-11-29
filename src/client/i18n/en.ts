@@ -1,8 +1,6 @@
-import type { Dict } from './id'
-
-export const en: Dict = {
+/** Every string the interface shows. */
+export const en = {
   appName: 'Layar Dapur',
-  language: 'Language',
   retry: 'Try again',
   cancel: 'Cancel',
   close: 'Close',
@@ -432,7 +430,7 @@ export const en: Dict = {
   homeDemoLabel: 'Try it: send an order to the kitchen TV',
   homeDemoTap: 'Tap a dish to add it',
   homePhotoKitchen: 'Cooks at work in a busy restaurant kitchen',
-  homePhotoWarung: 'Customers ordering at a food stall in Jakarta',
+  homePhotoStall: 'Customers ordering at a food stall in Jakarta',
   homePhotoCafe: 'A barista making drinks behind a coffee shop counter',
   homePhotoRestaurant: 'A cook preparing an order in a restaurant kitchen',
   homeHowTitle: 'One order, three screens',
@@ -632,4 +630,7 @@ export const en: Dict = {
   onboardStep3Body:
     'Open your kitchen address on a TV, tablet or phone and enter the 6-digit code.',
   onboardStep3Action: 'Pair a screen',
-}
+} as const
+
+export type Dict = Record<keyof typeof en, string>
+export type DictKey = keyof typeof en

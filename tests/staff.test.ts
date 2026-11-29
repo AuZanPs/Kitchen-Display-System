@@ -95,7 +95,7 @@ describe('staff PINs', () => {
   })
 
   it('refuses kitchen staff on a waiter tablet, and cannot lock them out', async () => {
-    const staffId = await addStaff('Dapur', 'kitchen', '9753')
+    const staffId = await addStaff('Kitchen', 'kitchen', '9753')
     const waiter = await pairDevice('waiter')
     for (let i = 0; i < 6; i++) {
       expect((await signIn(waiter.headers, staffId, '0000')).res.status).toBe(

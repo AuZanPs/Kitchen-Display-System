@@ -71,7 +71,7 @@ export function Composer({
   target: BoardOrder | null
   onLeaveTarget: () => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const { draft, edit } = drafts
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<string | null>(null)
@@ -84,8 +84,8 @@ export function Composer({
   const [sheetOpen, setSheetOpen] = useState(false)
 
   const localizedMenu = useMemo(
-    () => menu?.map((m) => localizeMenuItem(m, lang)) ?? null,
-    [menu, lang],
+    () => menu?.map((m) => localizeMenuItem(m)) ?? null,
+    [menu],
   )
   const categories = useMemo(
     () => [...new Set(localizedMenu?.map((m) => m.category))],
@@ -446,7 +446,7 @@ function Summary({
   sheet?: boolean
   className?: string
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const { edit } = drafts
   const count = draftCount(draft)
@@ -505,7 +505,7 @@ function Summary({
               {(line.modifierNames.length > 0 || line.note) && (
                 <span className="text-[13px] text-ink-soft">
                   {[
-                    ...line.modifierNames.map((m) => localizeMenuText(m, lang)),
+                    ...line.modifierNames.map((m) => localizeMenuText(m)),
                     line.note,
                   ]
                     .filter(Boolean)
@@ -625,7 +625,7 @@ function ReviewDialog({
   target: BoardOrder | null
   onSent: (message: string) => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [send, setSend] = useState<SendState>({ status: 'idle' })
   const { draft } = drafts
   const body = toCreateOrder(draft)
@@ -740,7 +740,7 @@ function ReviewDialog({
             key: l.key,
             qty: l.qty,
             name: l.name,
-            modifiers: l.modifierNames.map((m) => localizeMenuText(m, lang)),
+            modifiers: l.modifierNames.map((m) => localizeMenuText(m)),
             note: l.note || null,
             allergy: l.allergy || null,
           }))}

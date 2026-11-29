@@ -8,7 +8,7 @@ export default defineConfig({
   // Every spec drives the same venue room, so they run one after another.
   workers: 1,
   timeout: 60_000,
-  // The bare localhost is the public site; the pilot dapur lives on its own address.
+  // The bare localhost is the public site; the pilot kitchen lives on its own address.
   use: {
     baseURL: `http://dapurku.localhost:${PORT}`,
     trace: 'retain-on-failure',

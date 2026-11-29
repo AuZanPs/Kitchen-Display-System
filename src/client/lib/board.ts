@@ -1,9 +1,14 @@
 import type { BoardOrder } from '../../shared/board'
 import type { MenuItem } from '../../shared/menu'
-import type { Lang, Translate } from '../i18n'
+import type { Translate } from '../i18n'
 import type { TicketLine } from '../ticket'
 
-const MENU_PAIRS: readonly [en: string, id: string][] = [
+/**
+ * Kitchens created before the interface went English-only were seeded with
+ * Indonesian labels. Those exact seeded labels are shown in English; anything
+ * an owner typed is left as written.
+ */
+const LEGACY_LABELS: readonly [en: string, legacy: string][] = [
   ['Food', 'Makanan'],
   ['Snacks', 'Camilan'],
   ['Drinks', 'Minuman'],
@@ -45,32 +50,32 @@ const MENU_PAIRS: readonly [en: string, id: string][] = [
   ['Choice', 'Pilihan'],
 ]
 
-const TO_EN = new Map(MENU_PAIRS.map(([en, id]) => [id.toLowerCase(), en]))
-const TO_ID = new Map(MENU_PAIRS.map(([en, id]) => [en.toLowerCase(), id]))
+const TO_EN = new Map(
+  LEGACY_LABELS.map(([en, legacy]) => [legacy.toLowerCase(), en]),
+)
 
-/** Translates seeded category and modifier labels while leaving custom text as-is. */
-export function localizeMenuText(text: string, lang: Lang): string {
-  const map = lang === 'en' ? TO_EN : TO_ID
-  return map.get(text.trim().toLowerCase()) ?? text
+/** Shows legacy seeded category and modifier labels in English; custom text stays as-is. */
+export function localizeMenuText(text: string): string {
+  return TO_EN.get(text.trim().toLowerCase()) ?? text
 }
 
 /** Localizes a menu item's category and modifier labels while keeping its dish name intact. */
-export function localizeMenuItem<T extends MenuItem>(item: T, lang: Lang): T {
+export function localizeMenuItem<T extends MenuItem>(item: T): T {
   return {
     ...item,
-    category: localizeMenuText(item.category, lang),
+    category: localizeMenuText(item.category),
     modifierGroups: item.modifierGroups.map((group) => ({
       ...group,
-      name: localizeMenuText(group.name, lang),
+      name: localizeMenuText(group.name),
       options: group.options.map((opt) => ({
         ...opt,
-        name: localizeMenuText(opt.name, lang),
+        name: localizeMenuText(opt.name),
       })),
     })),
   }
 }
 
-/** Translates default `Meja N` / `Table N` labels to the active language. */
+/** Shows default table labels, including legacy seeded ones, as `Table N`. */
 export function localizeTable(label: string, t: Translate): string {
   return label.replace(
     /^(?:Meja|Table)\s+(\d+)$/i,
@@ -78,12 +83,9 @@ export function localizeTable(label: string, t: Translate): string {
   )
 }
 
-/** Translates the seeded sample staff name while keeping real staff names untouched. */
-export function localizeStaff(name: string, lang: Lang): string {
-  if (name === 'Staf Contoh' || name === 'Sample Staff') {
-    return lang === 'id' ? 'Staf Contoh' : 'Sample Staff'
-  }
-  return name
+/** Shows the legacy seeded sample staff name in English; real staff names are untouched. */
+export function localizeStaff(name: string): string {
+  return name === 'Staf Contoh' ? 'Sample Staff' : name
 }
 
 export function whereLabel(order: BoardOrder, t: Translate) {
@@ -99,24 +101,15 @@ export function minutesSince(since: number, now: number) {
   return Math.floor(Math.max(0, now - since) / 60_000)
 }
 
-export function boardLines(order: BoardOrder, lang: Lang = 'en'): TicketLine[] {
+export function boardLines(order: BoardOrder): TicketLine[] {
   return order.lines.map((line) => ({
     key: line.id,
     ...line,
-    modifiers: line.modifiers.map((m) => localizeMenuText(m, lang)),
+    modifiers: line.modifiers.map((m) => localizeMenuText(m)),
   }))
 }
 
-export function localizeSummary(summary: string, lang: Lang): string {
-  if (lang === 'en') {
-    return summary.replace(/\bMeja\s+(\d+)\b/g, 'Table $1')
-  }
-  return summary
-    .replace(/\bTable\s+(\d+)\b/g, 'Meja $1')
-    .replace(/^Moved from Takeaway to (.+)$/, 'Pindah dari Bawa pulang ke $1')
-    .replace(/^Moved from (.+) to (.+)$/, 'Pindah dari $1 ke $2')
-    .replace(/^Add (.+)$/, 'Tambah $1')
-    .replace(/^Added as (.+)$/, 'Ditambah sebagai $1')
-    .replace(/^Cancel requested: (.+)$/, 'Minta batal: $1')
-    .replace(/^Cancelled by manager: (.+)$/, 'Dibatalkan admin: $1')
+/** Shows legacy table labels inside change summaries as `Table N`. */
+export function localizeSummary(summary: string): string {
+  return summary.replace(/\bMeja\s+(\d+)\b/g, 'Table $1')
 }

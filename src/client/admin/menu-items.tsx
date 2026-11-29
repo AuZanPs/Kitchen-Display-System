@@ -51,7 +51,7 @@ async function patchMenu(changes: Change[]) {
 const nextSort = (rows: { sort: number }[]) =>
   rows.reduce((max, r) => Math.max(max, r.sort), 0) + 1
 
-// Matches "es teh" in "Es Teh Manis" whatever the case or accents.
+// Matches "iced tea" in "Sweet Iced Tea" whatever the case or accents.
 const fold = (text: string) =>
   text
     .normalize('NFD')
@@ -71,7 +71,7 @@ export function MenuItems({
   reload: () => Promise<void>
   notify: (text: string) => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const editing = useEditing<AdminMenuItem>()
   const [copyOf, setCopyOf] = useState<AdminMenuItem | null>(null)
   const [importing, setImporting] = useState(false)
@@ -98,7 +98,7 @@ export function MenuItems({
       (activeFilter === null || i.category === activeFilter) &&
       (needle === '' ||
         fold(
-          `${i.name} ${i.category} ${localizeMenuText(i.category, lang)}`,
+          `${i.name} ${i.category} ${localizeMenuText(i.category)}`,
         ).includes(needle)),
   )
   const narrowed = needle !== '' || activeFilter !== null
@@ -109,7 +109,7 @@ export function MenuItems({
     }))
     .filter((c) => c.rows.length > 0)
   const soldOut = shown.filter((i) => !i.available)
-  // Items the owner added have random ids; the menu a new dapur starts with does not.
+  // Items the owner added have random ids; the menu a new kitchen starts with does not.
   const sampleOnly =
     shown.length > 0 && shown.every((i) => !/^[0-9a-f-]{36}$/.test(i.id))
 
@@ -191,7 +191,7 @@ export function MenuItems({
     }
     void apply(
       changes,
-      t('categoryMoved', { name: localizeMenuText(category, lang) }),
+      t('categoryMoved', { name: localizeMenuText(category) }),
     )
   }
 
@@ -296,7 +296,7 @@ export function MenuItems({
                   selected={activeFilter === c}
                   onClick={() => setFilter(activeFilter === c ? null : c)}
                 >
-                  {localizeMenuText(c, lang)}
+                  {localizeMenuText(c)}
                 </Chip>
               ))}
             </div>
@@ -330,7 +330,7 @@ export function MenuItems({
 
       {byCategory.map(({ category, rows }) => {
         const position = shownCategories.indexOf(category)
-        const categoryLabel = localizeMenuText(category, lang)
+        const categoryLabel = localizeMenuText(category)
         return (
           <div key={category} className="grid gap-2">
             <div className="flex min-h-12 items-center gap-1">
@@ -513,7 +513,7 @@ export function MenuItems({
                 <span className="mr-auto grid min-w-0">
                   <span className="font-medium break-words">{item.name}</span>
                   <span className="text-sm text-ink-soft">
-                    {localizeMenuText(item.category, lang)}
+                    {localizeMenuText(item.category)}
                   </span>
                 </span>
                 <IconButton
@@ -583,14 +583,14 @@ export function MenuItems({
           if (from === null) return
           const targetCategory =
             categories.find(
-              (c) => c !== from && localizeMenuText(c, lang) === to,
+              (c) => c !== from && localizeMenuText(c) === to,
             ) ?? to
           const ok = await apply(
             all
               .filter((i) => i.category === from)
               .map((i) => ({ id: i.id, category: targetCategory })),
             t('categoryRenamed', {
-              name: localizeMenuText(targetCategory, lang),
+              name: localizeMenuText(targetCategory),
             }),
           )
           if (ok) {
@@ -633,8 +633,8 @@ function RenameCategoryDialog({
   onClose: () => void
   onRename: (to: string) => Promise<void>
 }) {
-  const { lang, t } = useI18n()
-  const localizedName = name ? localizeMenuText(name, lang) : ''
+  const { t } = useI18n()
+  const localizedName = name ? localizeMenuText(name) : ''
   const [value, setValue] = useState(localizedName)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -647,8 +647,7 @@ function RenameCategoryDialog({
     if (to === name || to === localizedName) return onClose()
     // Two categories with one name would merge their items; say so first.
     if (
-      (taken.includes(to) ||
-        taken.some((c) => localizeMenuText(c, lang) === to)) &&
+      (taken.includes(to) || taken.some((c) => localizeMenuText(c) === to)) &&
       error === null
     ) {
       return setError(t('categoryMerge', { name: to }))

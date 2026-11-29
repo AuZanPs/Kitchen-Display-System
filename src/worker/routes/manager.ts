@@ -23,7 +23,7 @@ import {
   venueRoom,
 } from './common'
 
-/** The admin page's dapur: menu, tables, history, staff and the service day. */
+/** The admin page's kitchen: menu, tables, history, staff and the service day. */
 export const manager = new Hono<AppEnv>()
 
 // Menu and tables: changes bump menuVersion on the board so tablets refetch.

@@ -19,7 +19,6 @@ import {
 import { AppBar, SignOutButton } from '../app-bar'
 import { formatDay, useI18n } from '../i18n'
 import { api } from '../lib/api'
-import { localizeError } from '../lib/commands'
 import { stagger } from '../lib/stagger'
 import { PasswordSignIn } from '../password-sign-in'
 import { Monogram } from '../staff-sign-in'
@@ -29,7 +28,7 @@ import { useSnackbar } from '../ui/snackbar'
 import { Switch } from '../ui/switch'
 import { TextField } from '../ui/text-field'
 
-/** The console runs on console.<base>; every dapur lives on <slug>.<base>. */
+/** The console runs on console.<base>; every kitchen lives on <slug>.<base>. */
 function venueHost(slug: string) {
   return `${slug}.${window.location.host.replace(/^console\./, '')}`
 }
@@ -56,15 +55,13 @@ export function SuperPage() {
 }
 
 function Login({ onSignedIn }: { onSignedIn: () => void }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   return (
     <PasswordSignIn
       title={t('superTitle')}
       endpoint="/api/super/login"
       errorText={(result) =>
-        result.status === 0
-          ? t('networkError')
-          : localizeError(result.message, lang)
+        result.status === 0 ? t('networkError') : result.message
       }
       onSignedIn={onSignedIn}
     />
@@ -72,7 +69,7 @@ function Login({ onSignedIn }: { onSignedIn: () => void }) {
 }
 
 function Venues({ onSignedOut }: { onSignedOut: () => void }) {
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const snackbar = useSnackbar()
   const [venues, setVenues] = useState<Venue[] | null>(null)
   const [adding, setAdding] = useState(false)
@@ -99,7 +96,7 @@ function Venues({ onSignedOut }: { onSignedOut: () => void }) {
       z.unknown(),
       { method: 'PUT', body: { disabled } },
     )
-    if (!result.ok) return snackbar.show(localizeError(result.message, lang))
+    if (!result.ok) return snackbar.show(result.message)
     snackbar.show(
       t(disabled ? 'venueDisabled' : 'venueEnabled', { name: venue.name }),
     )
@@ -164,7 +161,7 @@ function Venues({ onSignedOut }: { onSignedOut: () => void }) {
                     {venue.createdAt > 0 && (
                       <span className="text-[13px] text-ink-soft">
                         {t('createdOn', {
-                          date: formatDay(jakartaDate(venue.createdAt), lang),
+                          date: formatDay(jakartaDate(venue.createdAt)),
                         })}
                       </span>
                     )}
@@ -327,7 +324,7 @@ function AddVenue({
   onOpenChange: (open: boolean) => void
   onCreated: (name: string) => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
   const [slugEdited, setSlugEdited] = useState(false)
@@ -368,7 +365,7 @@ function AddVenue({
     })
     setBusy(false)
     if (result.ok) return onCreated(name.trim())
-    setServerError(localizeError(result.message, lang))
+    setServerError(result.message)
   }
 
   return (
@@ -453,7 +450,7 @@ function ResetPassword({
   venue: Venue | null
   onDone: (name: string | null) => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -478,7 +475,7 @@ function ResetPassword({
     )
     setBusy(false)
     if (result.ok) return onDone(venue.name)
-    setError(localizeError(result.message, lang))
+    setError(result.message)
   }
 
   return (
@@ -520,7 +517,7 @@ function OwnerEmail({
   venue: Venue | null
   onDone: (savedFor: string | null) => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -544,7 +541,7 @@ function OwnerEmail({
     )
     setBusy(false)
     if (result.ok) return onDone(venue.name)
-    setError(localizeError(result.message, lang))
+    setError(result.message)
   }
 
   return (
@@ -589,7 +586,7 @@ function RenameVenue({
   venue: Venue | null
   onDone: (savedAs: string | null) => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -613,7 +610,7 @@ function RenameVenue({
     })
     setBusy(false)
     if (result.ok) return onDone(value)
-    setError(localizeError(result.message, lang))
+    setError(result.message)
   }
 
   return (

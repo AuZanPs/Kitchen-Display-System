@@ -17,13 +17,13 @@ import { SuperPage } from './super/super-page'
 import { TvPage } from './tv/tv-page'
 import { WaiterPage } from './waiter/waiter-page'
 
-/** The site's front page, the console, or (on a dapur) each device's own screen. */
+/** The site's front page, the console, or (on a kitchen) each device's own screen. */
 function Home() {
   const place = usePlace()
   const { hash } = useLocation()
   if (place === null) return null
   if (place === 'site') {
-    if (hash === '#cara-kerja' || hash === '#how-it-works') {
+    if (hash === '#how-it-works') {
       return <Navigate to="/how-it-works" replace />
     }
     return <SiteHome />
@@ -43,12 +43,6 @@ function VenueHome() {
   return <Navigate to="/enroll" replace />
 }
 
-/** Redirects legacy paths while keeping `#token=...` and query parameters intact. */
-function RedirectTo({ to }: { to: string }) {
-  const { search, hash } = useLocation()
-  return <Navigate to={{ pathname: to, search, hash }} replace />
-}
-
 const router = createBrowserRouter([
   {
     element: <Shell />,
@@ -65,10 +59,6 @@ const router = createBrowserRouter([
       { path: '/account', element: <AccountPage /> },
       { path: '/pricing', element: <PricingPage /> },
       { path: '/how-it-works', element: <HowItWorksPage /> },
-      { path: '/masuk', element: <RedirectTo to="/sign-in" /> },
-      { path: '/akun', element: <RedirectTo to="/account" /> },
-      { path: '/harga', element: <RedirectTo to="/pricing" /> },
-      { path: '/cara-kerja', element: <RedirectTo to="/how-it-works" /> },
       { path: '*', element: <NotFound /> },
     ],
   },

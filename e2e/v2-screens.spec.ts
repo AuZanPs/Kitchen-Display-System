@@ -65,7 +65,7 @@ test('every screen at phone, tablet and desktop widths', async ({
   await expect(tablet).toHaveURL(/\/waiter/)
   await tablet.getByRole('button', { name: 'Choose a table' }).first().click()
   await tablet.getByRole('button', { name: 'Table 4', exact: true }).click()
-  await tablet.getByRole('button', { name: /Ayam Bakar Madu/ }).click()
+  await tablet.getByRole('button', { name: /Honey Grilled Chicken/ }).click()
   await tablet.getByLabel('Note', { exact: true }).fill('Cut small')
   await tablet.getByLabel('Allergy').fill('peanuts')
   await tablet.getByRole('button', { name: /Add to order/ }).click()
@@ -91,7 +91,7 @@ test('every screen at phone, tablet and desktop widths', async ({
 
   // On a phone the order so far rides in a bar and opens as a sheet.
   await tablet.setViewportSize(PHONE)
-  await tablet.getByRole('button', { name: /Es Teh Lemon/ }).click()
+  await tablet.getByRole('button', { name: /Iced Lemon Tea/ }).click()
   await tablet.getByRole('button', { name: /Add to order/ }).click()
   await settle(tablet)
   await tablet.screenshot({ path: 'test-results/screen-cartbar-360.png' })

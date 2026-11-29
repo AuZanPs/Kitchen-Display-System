@@ -156,7 +156,7 @@ export function Ticket({
   )
 }
 
-/** Charcoal panel, off-white text, the word ALERGI and an icon: never colour alone. */
+/** Charcoal panel, off-white text, the word ALLERGY and an icon: never colour alone. */
 export function AllergyBlock({
   items,
   size,

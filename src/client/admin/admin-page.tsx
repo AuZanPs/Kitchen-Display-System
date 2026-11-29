@@ -19,7 +19,6 @@ import { type Device, devicesSchema } from '../../shared/devices'
 import { AppBar, SignOutButton } from '../app-bar'
 import { useI18n } from '../i18n'
 import { api } from '../lib/api'
-import { localizeError } from '../lib/commands'
 import { useBoardSocket } from '../lib/use-board-socket'
 import { PasswordSignIn } from '../password-sign-in'
 import { useSnackbar } from '../ui/snackbar'
@@ -69,7 +68,7 @@ export function AdminPage() {
 }
 
 function Login({ onSignedIn }: { onSignedIn: () => void }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   return (
     <PasswordSignIn
       title={t('adminTitle')}
@@ -79,9 +78,9 @@ function Login({ onSignedIn }: { onSignedIn: () => void }) {
           ? t('tooManyAttempts')
           : result.status === 0
             ? t('networkError')
-            : // A switched-off or unknown dapur says so itself.
+            : // A switched-off or unknown kitchen says so itself.
               result.status === 403 || result.status === 404
-              ? localizeError(result.message, lang)
+              ? result.message
               : t('wrongPassword')
       }
       onSignedIn={onSignedIn}

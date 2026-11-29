@@ -17,10 +17,10 @@ export type AppEnv = { Bindings: Env }
 // Placement hint only applies when an object is first created.
 const PLACEMENT = { locationHint: 'apac-se' } as const
 
-/** This request's dapur room; the hostname decides it (see `placeFromHost`). */
+/** This request's kitchen room; the hostname decides it (see `placeFromHost`). */
 export function roomOf(c: Context<AppEnv>) {
   const place = placeOf(c)
-  // `scope` already turned every other host away from dapur routes.
+  // `scope` already turned every other host away from kitchen routes.
   return place.kind === 'venue' ? place.room : roomFor(FIRST_SLUG)
 }
 
@@ -28,7 +28,7 @@ export function venueRoom(c: Context<AppEnv>) {
   return c.env.VENUE_ROOM.getByName(roomOf(c), PLACEMENT)
 }
 
-/** The room of the dapur at `slug`, for routes that name a dapur themselves. */
+/** The room of the kitchen at `slug`, for routes that name a kitchen themselves. */
 export function roomBySlug(env: Env, slug: string) {
   return env.VENUE_ROOM.getByName(roomFor(slug), PLACEMENT)
 }

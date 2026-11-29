@@ -200,26 +200,17 @@ function SheetHistory() {
   )
 }
 
-const CSV = {
-  en: `service_day,ticket,status,destination,created_at,created_by,item,modifiers,qty,unit_price_idr,line_total_idr
+const CSV = `service_day,ticket,status,destination,created_at,created_by,item,modifiers,qty,unit_price_idr,line_total_idr
 2026-10-20,A-048,served,Table 4,2026-10-20T12:51:04.000Z,Rina,Honey Grilled Chicken,,1,56000,56000
 2026-10-20,A-048,served,Table 4,2026-10-20T12:51:04.000Z,Rina,Iced Lemon Tea,,2,18000,36000
-2026-10-20,A-046,served,takeaway,2026-10-20T12:42:17.000Z,Rina,Kampung Fried Rice,,1,42000,42000`,
-  id: `service_day,ticket,status,destination,created_at,created_by,item,modifiers,qty,unit_price_idr,line_total_idr
-2026-10-20,A-048,served,Meja 4,2026-10-20T12:51:04.000Z,Rina,Ayam Bakar Madu,,1,56000,56000
-2026-10-20,A-048,served,Meja 4,2026-10-20T12:51:04.000Z,Rina,Es Teh Lemon,,2,18000,36000
-2026-10-20,A-046,served,takeaway,2026-10-20T12:42:17.000Z,Rina,Nasi Goreng Kampung,,1,42000,42000`,
-} as const
+2026-10-20,A-046,served,takeaway,2026-10-20T12:42:17.000Z,Rina,Kampung Fried Rice,,1,42000,42000`
 
 function SheetExport() {
-  const { lang } = useI18n()
   return (
     <Sheet>
-      <p className="text-xl font-medium break-all">
-        {lang === 'id' ? 'riwayat-2026-10-20.csv' : 'history-2026-10-20.csv'}
-      </p>
+      <p className="text-xl font-medium break-all">history-2026-10-20.csv</p>
       <pre className="overflow-x-auto text-[12px] leading-relaxed whitespace-pre sm:text-[13px]">
-        {CSV[lang]}
+        {CSV}
       </pre>
     </Sheet>
   )

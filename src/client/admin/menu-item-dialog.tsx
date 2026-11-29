@@ -87,7 +87,7 @@ export function MenuItemDialog({
   onDuplicate?: (item: AdminMenuItem) => void
   onSaved: (message: string) => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const start = item ?? copyOf
   const [name, setName] = useState(
     item?.name ?? (copyOf ? t('copyName', { name: copyOf.name }) : ''),
@@ -95,7 +95,7 @@ export function MenuItemDialog({
   const [price, setPrice] = useState(start ? String(start.priceIdr) : '')
   const [category, setCategory] = useState(() => {
     const initial = start?.category ?? categories[0] ?? ''
-    return initial ? localizeMenuText(initial, lang) : ''
+    return initial ? localizeMenuText(initial) : ''
   })
   const [sort, setSort] = useState(String(item?.sort ?? nextSort))
   const [available, setAvailable] = useState(start?.available ?? true)
@@ -104,10 +104,10 @@ export function MenuItemDialog({
     () =>
       start?.modifierGroups.map((g) => ({
         ...g,
-        name: localizeMenuText(g.name, lang),
+        name: localizeMenuText(g.name),
         options: g.options.map((o) => ({
           id: o.id,
-          name: localizeMenuText(o.name, lang),
+          name: localizeMenuText(o.name),
           price: String(o.priceDeltaIdr),
         })),
       })) ?? [],
@@ -161,8 +161,7 @@ export function MenuItemDialog({
       categories.find(
         (c) =>
           c.toLowerCase() === trimmedCategory.toLowerCase() ||
-          localizeMenuText(c, lang).toLowerCase() ===
-            trimmedCategory.toLowerCase(),
+          localizeMenuText(c).toLowerCase() === trimmedCategory.toLowerCase(),
       ) ?? trimmedCategory
     const input: MenuItemInput = {
       name: name.trim(),
@@ -323,7 +322,7 @@ export function MenuItemDialog({
           />
           <datalist id="menu-categories">
             {categories.map((c) => (
-              <option key={c} value={localizeMenuText(c, lang)} />
+              <option key={c} value={localizeMenuText(c)} />
             ))}
           </datalist>
           <TextField

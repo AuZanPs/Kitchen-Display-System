@@ -1,84 +1,43 @@
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react'
-import { z } from 'zod'
-import { en } from './en'
-import { type Dict, type DictKey, id } from './id'
+import { createContext, type ReactNode, useContext, useEffect } from 'react'
+import { type Dict, type DictKey, en } from './en'
 
 export type { DictKey }
-
-export const LANGS = ['en', 'id'] as const
-export type Lang = (typeof LANGS)[number]
-
-const DICTS: Record<Lang, Dict> = { en, id }
-const STORAGE_KEY = 'kds_lang_v2'
-const langSchema = z.enum(LANGS)
-
-function storedLang(): Lang {
-  try {
-    const parsed = langSchema.safeParse(localStorage.getItem(STORAGE_KEY))
-    return parsed.success ? parsed.data : 'en'
-  } catch {
-    return 'en'
-  }
-}
 
 export type Translate = (
   key: DictKey,
   vars?: Record<string, string | number>,
 ) => string
 
-type I18n = { lang: Lang; setLang: (lang: Lang) => void; t: Translate }
+type I18n = { t: Translate }
+
+const dict: Dict = en
+
+// "{count|item|items}" picks a word by the number; "{count}" inserts it.
+const t: Translate = (key, vars) =>
+  dict[key]
+    .replace(
+      /\{(\w+)\|([^|}]*)\|([^}]*)\}/g,
+      (match, name: string, one: string, other: string) =>
+        vars && name in vars
+          ? Number(vars[name]) === 1
+            ? one
+            : other
+          : match,
+    )
+    .replace(/\{(\w+)\}/g, (match, name: string) =>
+      vars && name in vars ? String(vars[name]) : match,
+    )
+
+const VALUE: I18n = { t }
 
 const I18nContext = createContext<I18n | null>(null)
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(storedLang)
-
   useEffect(() => {
-    document.documentElement.lang = lang
-  }, [lang])
-
-  const setLang = useCallback((next: Lang) => {
-    setLangState(next)
-    document.documentElement.lang = next
-    try {
-      localStorage.setItem(STORAGE_KEY, next)
-    } catch {
-      // Private mode: the choice lasts until reload.
-    }
+    document.documentElement.lang = 'en'
   }, [])
 
-  const value = useMemo<I18n>(() => {
-    const dict = DICTS[lang]
-    return {
-      lang,
-      setLang,
-      // "{count|item|items}" picks a word by the number; "{count}" inserts it.
-      t: (key, vars) =>
-        dict[key]
-          .replace(
-            /\{(\w+)\|([^|}]*)\|([^}]*)\}/g,
-            (match, name: string, one: string, other: string) =>
-              vars && name in vars
-                ? Number(vars[name]) === 1
-                  ? one
-                  : other
-                : match,
-          )
-          .replace(/\{(\w+)\}/g, (match, name: string) =>
-            vars && name in vars ? String(vars[name]) : match,
-          ),
-    }
-  }, [lang, setLang])
-
-  return <I18nContext value={value}>{children}</I18nContext>
+  return <I18nContext value={VALUE}>{children}</I18nContext>
 }
 
 export function useI18n(): I18n {
@@ -105,14 +64,16 @@ export function formatTime(at: number, withSeconds = false) {
   return (withSeconds ? clockWithSeconds : clock).format(at)
 }
 
-/** A `YYYY-MM-DD` service day in the reader's language. */
-export function formatDay(day: string, lang: Lang) {
+const dayFormat = new Intl.DateTimeFormat('en', {
+  dateStyle: 'medium',
+  timeZone: 'UTC',
+})
+
+/** A `YYYY-MM-DD` service day, e.g. "Oct 20, 2026". */
+export function formatDay(day: string) {
   const date = new Date(`${day}T00:00:00Z`)
   if (Number.isNaN(date.getTime())) return day
-  return new Intl.DateTimeFormat(lang, {
-    dateStyle: 'medium',
-    timeZone: 'UTC',
-  }).format(date)
+  return dayFormat.format(date)
 }
 
 const rupiah = new Intl.NumberFormat('id-ID', {

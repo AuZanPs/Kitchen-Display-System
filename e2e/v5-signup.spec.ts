@@ -20,12 +20,10 @@ test('a new owner signs up and creates their own kitchen', async ({
   test.setTimeout(120_000)
   const port = new URL(baseURL ?? 'http://localhost:5199').port
   const site = `http://localhost:${port}`
-  const slug = `kedai-${Date.now().toString(36)}`
+  const slug = `cafe-${Date.now().toString(36)}`
   const page = await (await browser.newContext()).newPage()
 
-  // Legacy Indonesian routes redirect cleanly to the English SEO routes.
-  await page.goto(`${site}/cara-kerja`)
-  await expect(page).toHaveURL(/\/how-it-works$/)
+  await page.goto(`${site}/how-it-works`)
   await expect(
     page.getByRole('heading', {
       name: 'From the table to the kitchen TV in under a second.',
@@ -42,15 +40,9 @@ test('a new owner signs up and creates their own kitchen', async ({
     })
   }
 
-  await page.goto(`${site}/harga`)
-  await expect(page).toHaveURL(/\/pricing$/)
+  await page.goto(`${site}/pricing`)
   await expect(page.getByRole('heading', { name: 'Pricing' })).toBeVisible()
-
-  // Indonesian remains available as the second language option.
-  await page.locator('label').filter({ hasText: 'id' }).click()
-  await expect(page.getByRole('heading', { name: 'Harga' })).toBeVisible()
-  await page.locator('label').filter({ hasText: 'en' }).click()
-  await expect(page.getByRole('heading', { name: 'Pricing' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 })
@@ -73,7 +65,7 @@ test('a new owner signs up and creates their own kitchen', async ({
     path: 'test-results/sign-in-1280.png',
     fullPage: true,
   })
-  await page.getByLabel('Email').fill(`${slug}@contoh.id`)
+  await page.getByLabel('Email').fill(`${slug}@example.com`)
   await page.getByRole('button', { name: 'Send link' }).click()
   await page.getByRole('link', { name: /Open sign-in link/ }).click()
   await expect(page).toHaveURL(/\/account$/)
@@ -82,8 +74,8 @@ test('a new owner signs up and creates their own kitchen', async ({
   await expect(
     page.getByRole('heading', { name: 'Create your first kitchen' }),
   ).toBeVisible()
-  await page.getByLabel('Kitchen name').fill('Kedai Bu Siti')
-  await expect(page.getByLabel('Address')).toHaveValue('kedai-bu-siti')
+  await page.getByLabel('Kitchen name').fill('Siti Noodle Bar')
+  await expect(page.getByLabel('Address')).toHaveValue('siti-noodle-bar')
   await page.getByLabel('Address').fill(slug)
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 })
@@ -96,7 +88,7 @@ test('a new owner signs up and creates their own kitchen', async ({
   }
   await form.getByRole('button', { name: 'Create and open admin' }).click()
   await expect(form.getByText('At least 8 characters.')).toBeVisible()
-  await page.getByLabel('Admin password').fill('rahasia-kedai')
+  await page.getByLabel('Admin password').fill('secret-cafe-pass')
   await form.getByRole('button', { name: 'Create and open admin' }).click()
 
   await expect(page).toHaveURL(

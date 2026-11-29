@@ -3,12 +3,12 @@ import { delay } from './shared'
 
 // One shot per kind of place the headline names, in its order.
 const PHOTOS = [
-  { src: '/site/warung.webp', alt: 'homePhotoWarung' },
-  { src: '/site/kedai.webp', alt: 'homePhotoCafe' },
-  { src: '/site/rumah-makan.webp', alt: 'homePhotoRestaurant' },
+  { src: '/site/food-stall.webp', alt: 'homePhotoStall' },
+  { src: '/site/coffee-shop.webp', alt: 'homePhotoCafe' },
+  { src: '/site/restaurant.webp', alt: 'homePhotoRestaurant' },
 ] as const
 
-/** Many dapur: what the platform holds for each. */
+/** Many kitchens: what the platform holds for each. */
 export function EveryKitchen() {
   const { t } = useI18n()
   return (

@@ -43,7 +43,7 @@ test('a paired tablet sends an order that appears on the paired TV without reloa
   const allergy = `shrimp ${Date.now()}`
   await tablet.getByRole('button', { name: 'Choose a table' }).first().click()
   await tablet.getByRole('button', { name: 'Table 7', exact: true }).click()
-  await tablet.getByRole('button', { name: /Nasi Goreng Kampung/ }).click()
+  await tablet.getByRole('button', { name: /Kampung Fried Rice/ }).click()
   await tablet.getByRole('button', { name: 'Not spicy' }).click()
   await tablet.getByLabel('Allergy').fill(allergy)
   await tablet.getByRole('button', { name: /Add to order/ }).click()
@@ -106,11 +106,11 @@ test('a paired tablet sends an order that appears on the paired TV without reloa
   // The admin can clear a stuck order from the overview; it leaves the TV.
   await tablet.getByRole('button', { name: 'Orders', exact: true }).click()
   await tablet.locator('label').filter({ hasText: 'Takeaway' }).click()
-  await tablet.getByRole('button', { name: /Es Teh Lemon/ }).click()
+  await tablet.getByRole('button', { name: /Iced Lemon Tea/ }).click()
   await tablet.getByRole('button', { name: /Add to order/ }).click()
   await tablet.getByRole('button', { name: 'Review order' }).click()
   await tablet.getByRole('button', { name: 'Send to kitchen' }).click()
-  const takeaway = tv.getByRole('article').filter({ hasText: 'Es Teh Lemon' })
+  const takeaway = tv.getByRole('article').filter({ hasText: 'Iced Lemon Tea' })
   await expect(takeaway).toBeVisible()
 
   // Amendments from the waiter's service list: move, add an item, ask to cancel.
@@ -120,11 +120,11 @@ test('a paired tablet sends an order that appears on the paired TV without reloa
   await expect(takeaway).toContainText('Table 3')
   await serviceCard().getByRole('button', { name: 'Add items' }).click()
   await expect(tablet.getByText(/Adding items to/)).toBeVisible()
-  await tablet.getByRole('button', { name: /Air Mineral/ }).click()
+  await tablet.getByRole('button', { name: /Mineral Water/ }).click()
   await tablet.getByRole('button', { name: /Add to order/ }).click()
   await tablet.getByRole('button', { name: 'Review order' }).click()
   await tablet.getByRole('button', { name: 'Send to kitchen' }).click()
-  await expect(takeaway).toContainText('Air Mineral')
+  await expect(takeaway).toContainText('Mineral Water')
   await serviceCard().getByRole('button', { name: 'Cancel order' }).click()
   await tablet.getByLabel('Reason').fill('Wrong table')
   await tablet.getByRole('button', { name: 'Request cancel' }).click()
@@ -148,23 +148,23 @@ test('a paired tablet sends an order that appears on the paired TV without reloa
   await tablet.getByRole('button', { name: 'Orders', exact: true }).click()
   await admin.getByRole('button', { name: 'Menu', exact: true }).click()
   await admin.getByRole('button', { name: 'Add item' }).click()
-  await admin.getByLabel('Item name').fill('Es Kopi E2E')
+  await admin.getByLabel('Item name').fill('Iced Coffee E2E')
   await admin.getByLabel('Price').fill('25000')
-  await admin.getByLabel('Category').fill('Minuman')
+  await admin.getByLabel('Category').fill('Drinks')
   await admin.getByRole('button', { name: 'Save' }).click()
-  await expect(admin.getByText('Es Kopi E2E saved')).toBeVisible()
-  await expect(tablet.getByRole('button', { name: /Es Kopi E2E/ })).toBeVisible(
+  await expect(admin.getByText('Iced Coffee E2E saved')).toBeVisible()
+  await expect(tablet.getByRole('button', { name: /Iced Coffee E2E/ })).toBeVisible(
     { timeout: 5_000 },
   )
 
   await admin
     .getByRole('listitem')
-    .filter({ hasText: 'Jus Jeruk' })
+    .filter({ hasText: 'Orange Juice' })
     .getByRole('switch')
     .uncheck()
-  await expect(tablet.getByRole('button', { name: /Jus Jeruk/ })).toBeDisabled({
-    timeout: 5_000,
-  })
+  await expect(tablet.getByRole('button', { name: /Orange Juice/ })).toBeDisabled(
+    { timeout: 5_000 },
+  )
   await admin.screenshot({
     path: 'test-results/admin-menu.png',
     fullPage: true,

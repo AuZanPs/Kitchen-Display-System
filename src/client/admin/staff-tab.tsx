@@ -29,7 +29,7 @@ const ROLE_KEY = {
 } as const
 
 export function StaffTab({ notify }: { notify: (text: string) => void }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [staff, setStaff] = useState<AdminStaff[] | null>(null)
   const editing = useEditing<AdminStaff>()
 
@@ -87,14 +87,14 @@ export function StaffTab({ notify }: { notify: (text: string) => void }) {
                     className={`state flex min-h-16 w-full items-center gap-4 rounded-md px-4 py-2 text-left ${member.disabled ? 'border border-dashed border-ink-soft' : '[--bg:var(--color-wash)]'}`}
                   >
                     <Monogram
-                      name={localizeStaff(member.name, lang)}
+                      name={localizeStaff(member.name)}
                       muted={member.disabled}
                     />
                     <span className="mr-auto grid min-w-0">
                       <span
                         className={`font-medium break-words ${member.disabled ? 'text-ink-soft' : ''}`}
                       >
-                        {localizeStaff(member.name, lang)}
+                        {localizeStaff(member.name)}
                       </span>
                       {(!member.hasPin || member.disabled) && (
                         <span className="text-sm text-ink-soft">
@@ -135,10 +135,8 @@ function StaffDialog({
   onClose: () => void
   onSaved: (name: string) => void
 }) {
-  const { lang, t } = useI18n()
-  const [name, setName] = useState(
-    member ? localizeStaff(member.name, lang) : '',
-  )
+  const { t } = useI18n()
+  const [name, setName] = useState(member ? localizeStaff(member.name) : '')
   const [role, setRole] = useState<StaffRole>(member?.role ?? 'waiter')
   const [pin, setPin] = useState('')
   const [active, setActive] = useState(!(member?.disabled ?? false))

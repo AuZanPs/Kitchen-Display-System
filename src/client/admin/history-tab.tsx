@@ -86,7 +86,7 @@ export function HistoryTab({
   devices: Device[] | null
   notify: (text: string) => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [day, setDay] = useState(jakartaToday)
   const { history } = useDayHistory(day, notify)
   const [staffNames, setStaffNames] = useState(new Map<string, string>())
@@ -106,10 +106,10 @@ export function HistoryTab({
     void api('/api/manager/staff', adminStaffListSchema).then((r) => {
       if (r.ok)
         setStaffNames(
-          new Map(r.data.staff.map((s) => [s.id, localizeStaff(s.name, lang)])),
+          new Map(r.data.staff.map((s) => [s.id, localizeStaff(s.name)])),
         )
     })
-  }, [lang])
+  }, [])
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-start">
@@ -169,7 +169,7 @@ export function HistoryTab({
                     {order.createdByName && (
                       <span className="text-ink-soft">
                         {' '}
-                        · {localizeStaff(order.createdByName, lang)}
+                        · {localizeStaff(order.createdByName)}
                       </span>
                     )}
                   </span>
@@ -296,7 +296,7 @@ function OrderTable({
   sales: number
   onOpen: (order: HistoryOrder) => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   // Names only exist with staff PINs on; an empty column is just noise.
   const named = orders.some((o) => o.createdByName)
   const time = (at: number | null) => (at === null ? '–' : formatTime(at))
@@ -375,7 +375,7 @@ function OrderTable({
                 {named && (
                   <td className={cell}>
                     {order.createdByName
-                      ? localizeStaff(order.createdByName, lang)
+                      ? localizeStaff(order.createdByName)
                       : '–'}
                   </td>
                 )}
@@ -467,7 +467,7 @@ function OrderDialog({
   onClose: () => void
   who: (event: OrderEvent) => string
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [shown, setShown] = useState<BoardOrder | null>(null)
   const eventLabel = (type: string) => {
     const key = EVENT_KEY[type]
@@ -500,7 +500,7 @@ function OrderDialog({
             ticketNo={shown.ticketNo}
             where={whereLabel(shown, t)}
             takeaway={shown.takeaway}
-            lines={boardLines(shown, lang)}
+            lines={boardLines(shown)}
             orderNote={shown.orderNote}
           />
           <section
@@ -529,7 +529,7 @@ function OrderDialog({
                   </span>
                   {WITH_SUMMARY.has(event.type) && (
                     <span className="text-sm">
-                      {localizeSummary(event.summary, lang)}
+                      {localizeSummary(event.summary)}
                     </span>
                   )}
                   <span className="text-sm text-ink-soft">{who(event)}</span>

@@ -24,7 +24,7 @@ import {
 
 export const admin = new Hono<AppEnv>()
 
-// Admin: each dapur has its own password, checked in its room; a signed 12-hour cookie.
+// Admin: each kitchen has its own password, checked in its room; a signed 12-hour cookie.
 admin.post(
   '/api/admin/login',
   invalidInput('json', passwordBody),
@@ -64,7 +64,7 @@ admin.post(
     ),
 )
 
-/** The dapur side of the handoff: a valid pass signs the owner in as admin. */
+/** The kitchen side of the handoff: a valid pass signs the owner in as admin. */
 admin.post(
   '/api/admin/handoff',
   invalidInput('json', tokenSchema),

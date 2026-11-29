@@ -36,13 +36,13 @@ export function MenuImportDialog({
   onClose: () => void
   onImported: (message: string) => void
 }) {
-  const { lang, t } = useI18n()
-  const templates = menuTemplates(lang)
+  const { t } = useI18n()
+  const templates = menuTemplates()
   const inputId = useId()
   const [source, setSource] = useState<'template' | 'file'>('template')
   const [picked, setPicked] = useState<Picked | null>(null)
   const [template, setTemplate] = useState<string | null>(null)
-  // A template or a whole file usually replaces the menu a new dapur starts with.
+  // A template or a whole file usually replaces the menu a new kitchen starts with.
   const [hideCurrent, setHideCurrent] = useState(true)
 
   function chooseTemplate(chosen: MenuTemplate) {
@@ -76,7 +76,7 @@ export function MenuImportDialog({
       setError(t('importUnreadable'))
       return
     }
-    const result = rowsToMenu(rows, nextSort, lang)
+    const result = rowsToMenu(rows, nextSort)
     if (!result.ok) {
       setError(
         t(result.reason === 'no_header' ? 'importNoHeader' : 'importNoRows'),

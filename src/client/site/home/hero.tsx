@@ -2,30 +2,20 @@ import { ArrowRight, Check, LogIn, Minus, Plus, RotateCcw } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ticketLabel } from '../../../shared/order'
-import { LanguageToggle } from '../../app-bar'
 import { formatIdr, useI18n } from '../../i18n'
 import { useNow } from '../../lib/use-now'
 import { Ticket, type TicketLine } from '../../ticket'
 import { delay, line } from './shared'
 
 // Sample content for the fragments: dishes and tables of the demo kitchen.
-const DISHES = {
-  en: [
-    { id: 'ayam', name: 'Honey Grilled Chicken', price: 56_000 },
-    { id: 'nasi', name: 'Kampung Fried Rice', price: 42_000 },
-    { id: 'mie', name: 'Javanese Fried Noodles', price: 38_000 },
-    { id: 'sate', name: 'Chicken Satay', price: 45_000 },
-    { id: 'teh', name: 'Iced Lemon Tea', price: 18_000 },
-  ],
-  id: [
-    { id: 'ayam', name: 'Ayam Bakar Madu', price: 56_000 },
-    { id: 'nasi', name: 'Nasi Goreng Kampung', price: 42_000 },
-    { id: 'mie', name: 'Mie Goreng Jawa', price: 38_000 },
-    { id: 'sate', name: 'Sate Ayam', price: 45_000 },
-    { id: 'teh', name: 'Es Teh Lemon', price: 18_000 },
-  ],
-} as const
-type DishId = (typeof DISHES.en)[number]['id']
+const DISHES = [
+  { id: 'chicken', name: 'Honey Grilled Chicken', price: 56_000 },
+  { id: 'rice', name: 'Kampung Fried Rice', price: 42_000 },
+  { id: 'noodles', name: 'Javanese Fried Noodles', price: 38_000 },
+  { id: 'satay', name: 'Chicken Satay', price: 45_000 },
+  { id: 'tea', name: 'Iced Lemon Tea', price: 18_000 },
+] as const
+type DishId = (typeof DISHES)[number]['id']
 const TABLE_NOS = [4, 9, 2, 11]
 
 export function Hero() {
@@ -54,7 +44,6 @@ export function Hero() {
             <LogIn size={18} aria-hidden className="max-sm:hidden" />
             {t('signInTitle')}
           </Link>
-          <LanguageToggle onInk />
         </div>
       </div>
       {/* The one centred moment of the page: the promise, then the proof. */}
@@ -113,19 +102,19 @@ type DemoTicket = {
 
 /** The live thing: tap dishes, send, and watch the ticket land on the TV. */
 function HeroDemo() {
-  const { lang, t } = useI18n()
-  const dishes = DISHES[lang]
+  const { t } = useI18n()
+  const dishes = DISHES
   const now = useNow(1000)
   const [draft, setDraft] = useState<Record<string, number>>({
-    ayam: 1,
-    teh: 2,
+    chicken: 1,
+    tea: 2,
   })
   const [tickets, setTickets] = useState<DemoTicket[]>(() => [
     {
       no: 3,
       tableNo: 7,
       sentAt: Date.now() - 95_000,
-      items: [{ id: 'ayam', qty: 1, initial: true }],
+      items: [{ id: 'chicken', qty: 1, initial: true }],
     },
   ])
   const next = (tickets.at(-1)?.no ?? 0) + 1
@@ -178,8 +167,8 @@ function HeroDemo() {
         dish.name,
         item.initial
           ? {
-              note: lang === 'id' ? 'Potong kecil' : 'Cut small',
-              allergy: lang === 'id' ? 'kacang' : 'peanuts',
+              note: 'Cut small',
+              allergy: 'peanuts',
             }
           : undefined,
       )

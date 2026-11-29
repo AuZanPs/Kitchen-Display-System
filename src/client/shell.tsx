@@ -16,10 +16,6 @@ const TITLES: Record<string, DictKey> = {
   '/account': 'accountTitle',
   '/pricing': 'pricingTitle',
   '/how-it-works': 'homeHowShort',
-  '/masuk': 'signInTitle',
-  '/akun': 'accountTitle',
-  '/harga': 'pricingTitle',
-  '/cara-kerja': 'homeHowShort',
 }
 
 const DESCRIPTIONS: Record<string, DictKey> = {

@@ -58,6 +58,7 @@ export function parseCsv(text: string): string[][] {
   return rows
 }
 
+// English headers, plus the Indonesian ones local POS and spreadsheet exports use.
 const HEADERS = {
   name: /^(nama|menu|item|name)/i,
   price: /^(harga|price)/i,
@@ -79,11 +80,7 @@ export type ImportRows =
  * Turns spreadsheet rows into menu items. The header row is the first one with
  * a name and a price column; rows without a name or a price are skipped.
  */
-export function rowsToMenu(
-  rows: string[][],
-  firstSort: number,
-  lang: 'en' | 'id' = 'en',
-): ImportRows {
+export function rowsToMenu(rows: string[][], firstSort: number): ImportRows {
   const headerAt = rows.findIndex(
     (r) =>
       r.some((c) => HEADERS.name.test(c.trim())) &&
@@ -120,7 +117,7 @@ export function rowsToMenu(
       sort: firstSort + items.length,
       available: true,
       hidden: false,
-      modifierGroups: choiceGroups(baseName, lang),
+      modifierGroups: choiceGroups(baseName),
     })
     if (item.success) items.push(item.data)
     else skipped++
@@ -137,13 +134,13 @@ function toPrice(text: string): number | null {
   return digits === '' ? null : Number(digits)
 }
 
-function choiceGroups(name: string, lang: 'en' | 'id' = 'en'): ModifierGroup[] {
+function choiceGroups(name: string): ModifierGroup[] {
   const match = CHOICE_PREFIX.exec(name)
   if (!match?.[1] || !match[2]) return []
   return [
     {
       id: 'choice',
-      name: lang === 'id' ? 'Pilihan' : 'Choice',
+      name: 'Choice',
       required: true,
       multi: false,
       options: [

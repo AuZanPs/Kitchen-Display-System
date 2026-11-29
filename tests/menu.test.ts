@@ -16,21 +16,21 @@ import {
 
 function itemBody(overrides: Record<string, unknown> = {}) {
   return {
-    name: `Es Kopi ${crypto.randomUUID().slice(0, 6)}`,
+    name: `Iced Coffee ${crypto.randomUUID().slice(0, 6)}`,
     priceIdr: 22000,
-    category: 'Minuman',
+    category: 'Drinks',
     sort: 50,
     available: true,
     hidden: false,
     modifierGroups: [
       {
-        id: 'suhu',
-        name: 'Suhu',
+        id: 'temp',
+        name: 'Temperature',
         required: true,
         multi: false,
         options: [
-          { id: 'dingin', name: 'Dingin', priceDeltaIdr: 0 },
-          { id: 'panas', name: 'Panas', priceDeltaIdr: 0 },
+          { id: 'iced', name: 'Iced', priceDeltaIdr: 0 },
+          { id: 'hot', name: 'Hot', priceDeltaIdr: 0 },
         ],
       },
     ],
@@ -79,7 +79,7 @@ describe('manager menu', () => {
     expect(listed).toMatchObject({
       name: body.name,
       priceIdr: 22000,
-      category: 'Minuman',
+      category: 'Drinks',
       available: true,
     })
     const after = await getBoard()
@@ -91,11 +91,11 @@ describe('manager menu', () => {
     const body = itemBody()
     const id = await addItem(body)
     const first = await createOrder({
-      lines: [line({ menuItemId: id, qty: 1, optionIds: ['dingin'] })],
+      lines: [line({ menuItemId: id, qty: 1, optionIds: ['iced'] })],
     })
     expect((await putItem(id, { ...body, priceIdr: 30000 })).status).toBe(200)
     const second = await createOrder({
-      lines: [line({ menuItemId: id, qty: 1, optionIds: ['dingin'] })],
+      lines: [line({ menuItemId: id, qty: 1, optionIds: ['iced'] })],
     })
     // Prices are never sent to clients, so read the stored snapshots.
     const totals = await Promise.all(
@@ -125,7 +125,7 @@ describe('manager menu', () => {
       false,
     )
     const res = await postOrder(
-      orderBody({ lines: [line({ menuItemId: id, optionIds: ['dingin'] })] }),
+      orderBody({ lines: [line({ menuItemId: id, optionIds: ['iced'] })] }),
     )
     expect((await rejected(res, 422)).code).toBe('unknown_item')
 
@@ -148,7 +148,7 @@ describe('manager menu', () => {
     const id = await addItem(body)
     expect((await putItem(id, { ...body, available: false })).status).toBe(200)
     const res = await postOrder(
-      orderBody({ lines: [line({ menuItemId: id, optionIds: ['dingin'] })] }),
+      orderBody({ lines: [line({ menuItemId: id, optionIds: ['iced'] })] }),
     )
     expect((await rejected(res, 422)).code).toBe('item_unavailable')
   })

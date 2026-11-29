@@ -18,9 +18,9 @@ import { SiteFooter } from './home/site-footer'
 import { SiteBar } from './site-pages'
 
 const VENUE_PHOTOS = [
-  { src: '/site/warung.webp', alt: 'homePhotoWarung' },
-  { src: '/site/kedai.webp', alt: 'homePhotoCafe' },
-  { src: '/site/rumah-makan.webp', alt: 'homePhotoRestaurant' },
+  { src: '/site/food-stall.webp', alt: 'homePhotoStall' },
+  { src: '/site/coffee-shop.webp', alt: 'homePhotoCafe' },
+  { src: '/site/restaurant.webp', alt: 'homePhotoRestaurant' },
 ] as const
 
 type ScreenId = 'waiter' | 'tv' | 'kitchen' | 'admin'
@@ -447,26 +447,18 @@ function PairingSection() {
   )
 }
 
-function sampleLines(lang: 'en' | 'id') {
-  return lang === 'id'
-    ? [
-        line('a', 1, 'Ayam Bakar Madu', {
-          note: 'Potong kecil',
-          allergy: 'kacang',
-        }),
-        line('t', 2, 'Es Teh Lemon'),
-      ]
-    : [
-        line('a', 1, 'Honey Grilled Chicken', {
-          note: 'Cut small',
-          allergy: 'peanuts',
-        }),
-        line('t', 2, 'Iced Lemon Tea'),
-      ]
+function sampleLines() {
+  return [
+    line('a', 1, 'Honey Grilled Chicken', {
+      note: 'Cut small',
+      allergy: 'peanuts',
+    }),
+    line('t', 2, 'Iced Lemon Tea'),
+  ]
 }
 
 function StepTablet() {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   return (
     <Device kind="tablet" className="rounded-[10px] bg-wash text-ink">
       <div data-ui className="flex h-full flex-col justify-between gap-3 p-5">
@@ -474,7 +466,7 @@ function StepTablet() {
           ticketNo={null}
           where={`${t('table')} 4`}
           takeaway={false}
-          lines={sampleLines(lang)}
+          lines={sampleLines()}
           orderNote={null}
           size="paper"
         />
@@ -487,7 +479,7 @@ function StepTablet() {
 }
 
 function StepTv() {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   return (
     <Device kind="tv" className="bg-ink-raised text-surface">
       <div data-ui className="grid gap-3 p-5">
@@ -505,17 +497,10 @@ function StepTv() {
             ticketNo={3}
             where={`${t('table')} 9`}
             takeaway={false}
-            lines={
-              lang === 'id'
-                ? [
-                    line('s', 3, 'Sate Ayam'),
-                    line('n', 1, 'Nasi Goreng Kampung'),
-                  ]
-                : [
-                    line('s', 3, 'Chicken Satay'),
-                    line('n', 1, 'Kampung Fried Rice'),
-                  ]
-            }
+            lines={[
+              line('s', 3, 'Chicken Satay'),
+              line('n', 1, 'Kampung Fried Rice'),
+            ]}
             orderNote={null}
             size="paper"
             aside={<Age since={0} now={195_000} />}
@@ -524,7 +509,7 @@ function StepTv() {
             ticketNo={4}
             where={`${t('table')} 4`}
             takeaway={false}
-            lines={sampleLines(lang)}
+            lines={sampleLines()}
             orderNote={null}
             size="paper"
             aside={<Age since={0} now={42_000} />}
@@ -536,7 +521,7 @@ function StepTv() {
 }
 
 function StepPhone() {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const steps: DictKey[] = ['saved', 'onTv', 'accepted', 'ready']
   return (
     <Device kind="phone" className="rounded-[29px] bg-wash text-ink">
@@ -549,7 +534,7 @@ function StepPhone() {
           ticketNo={4}
           where={`${t('table')} 4`}
           takeaway={false}
-          lines={sampleLines(lang)}
+          lines={sampleLines()}
           orderNote={null}
           size="paper"
           tonalHeader
@@ -574,7 +559,7 @@ function StepPhone() {
           ticketNo={3}
           where={`${t('table')} 9`}
           takeaway={false}
-          lines={[line('s', 3, lang === 'id' ? 'Sate Ayam' : 'Chicken Satay')]}
+          lines={[line('s', 3, 'Chicken Satay')]}
           orderNote={null}
           size="paper"
         />

@@ -81,7 +81,7 @@ describe('board socket', () => {
     expect(board.rev).toBe(initial.rev + 2)
     expect(board.instanceStartedAt).not.toBe(initial.instanceStartedAt)
     expect(board.orders.map((o) => o.table)).toEqual(
-      expect.arrayContaining(['Meja 1', 'Meja 2']),
+      expect.arrayContaining(['Table 1', 'Table 2']),
     )
     ws.close()
   })
@@ -244,24 +244,18 @@ describe('venue settings', () => {
   })
 })
 
-describe('strict EN / ID localization', () => {
-  it('provides pure English and Indonesian menu templates and choice groups', () => {
-    const enTemplates = menuTemplates('en')
-    const idTemplates = menuTemplates('id')
-    expect(enTemplates[0]?.name).toBe('Restaurant')
-    expect(idTemplates[0]?.name).toBe('Rumah makan')
+describe('English-only copy', () => {
+  it('provides English menu templates and choice groups', () => {
+    expect(menuTemplates()[0]?.name).toBe('Restaurant')
 
+    // Local spreadsheet exports may still use Indonesian headers.
     const rows = [
       ['Nama', 'Harga'],
       ['Bakmi/Kwetiau Ayam', '25000'],
     ]
-    const enImported = rowsToMenu(rows, 1, 'en')
-    const idImported = rowsToMenu(rows, 1, 'id')
-    expect(enImported.ok && enImported.items[0]?.modifierGroups[0]?.name).toBe(
+    const imported = rowsToMenu(rows, 1)
+    expect(imported.ok && imported.items[0]?.modifierGroups[0]?.name).toBe(
       'Choice',
-    )
-    expect(idImported.ok && idImported.items[0]?.modifierGroups[0]?.name).toBe(
-      'Pilihan',
     )
   })
 })

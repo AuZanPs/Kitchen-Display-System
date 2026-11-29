@@ -6,7 +6,6 @@ import { staffMemberSchema } from '../../shared/staff'
 import { useI18n } from '../i18n'
 import { Button } from '../ui/button'
 import { api, PIN_REQUIRED_EVENT } from './api'
-import { localizeError } from './commands'
 
 export const sessionSchema = z.object({
   role: z.enum(ROLES),
@@ -26,7 +25,7 @@ type State =
   | { status: 'loading' }
   | { status: 'none' }
   | { status: 'error' }
-  /** The dapur is switched off or does not exist; the server says which. */
+  /** The kitchen is switched off or does not exist; the server says which. */
   | { status: 'closed'; message: string }
   | { status: 'ok'; session: Session }
 
@@ -34,7 +33,7 @@ const placeSchema = z.object({
   kind: z.enum(['site', 'venue', 'console', 'unknown']),
 })
 
-/** What this host is: the public site, a dapur, or the console. */
+/** What this host is: the public site, a kitchen, or the console. */
 export function usePlace() {
   const [kind, setKind] = useState<z.infer<typeof placeSchema>['kind'] | null>(
     null,
@@ -85,7 +84,7 @@ export function RequireRole({
   children: (session: Session, refresh: () => void) => ReactNode
 }) {
   const { state, retry } = useSession()
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   // A re-check keeps the page mounted; only the first load shows a note.
   const [last, setLast] = useState<Session | null>(null)
   useEffect(() => {
@@ -94,7 +93,7 @@ export function RequireRole({
   if (state.status === 'loading' && last) return children(last, retry)
   if (state.status === 'loading') return <CenterNote>{t('loading')}</CenterNote>
   if (state.status === 'closed') {
-    return <CenterNote>{localizeError(state.message, lang)}</CenterNote>
+    return <CenterNote>{state.message}</CenterNote>
   }
   if (state.status === 'error') {
     return (

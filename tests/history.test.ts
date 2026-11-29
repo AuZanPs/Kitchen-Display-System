@@ -44,7 +44,7 @@ describe('history', () => {
     expect(ids).toContain(cancelled.orderId)
     expect(day.stats.served).toBeGreaterThanOrEqual(1)
     expect(day.stats.cancelled).toBeGreaterThanOrEqual(1)
-    // Two Nasi Goreng Kampung (42 000) on the served order; cancelled ones never count.
+    // Two Kampung Fried Rice (42 000) on the served order; cancelled ones never count.
     expect(day.stats.revenueIdr).toBeGreaterThanOrEqual(84_000)
     const total = (id: string) => day.orders.find((o) => o.id === id)?.totalIdr
     expect(total(served.orderId)).toBe(84_000)
@@ -123,7 +123,7 @@ describe('export', () => {
     const item = await postJson('/api/manager/menu', {
       name: '=HYPERLINK("x")',
       priceIdr: 1000,
-      category: 'Uji',
+      category: 'Test',
       sort: 1,
       available: true,
       hidden: false,
@@ -149,7 +149,7 @@ describe('export', () => {
     // A leading = would run as a formula; it is neutralised with a quote mark.
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`)
     expect(csv).toContain(',3,1000,3000')
-    expect(csv).not.toMatch(/udang|alergi/i)
+    expect(csv).not.toMatch(/shrimp|allergy/i)
   })
 
   it('exports JSON too', async () => {

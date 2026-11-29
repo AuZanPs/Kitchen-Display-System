@@ -207,7 +207,7 @@ function DeleteDayDialog({
   onClose: () => void
   onDeleted: (count: number) => void
 }) {
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const [typed, setTyped] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -234,7 +234,7 @@ function DeleteDayDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => !next && close()}
-      title={t('deleteDayTitle', { date: formatDay(day, lang) })}
+      title={t('deleteDayTitle', { date: formatDay(day) })}
       description={
         keeps
           ? `${t('deleteDayBody', { count })} ${t('deleteDayKeeps')}`

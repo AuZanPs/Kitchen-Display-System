@@ -15,10 +15,9 @@ import {
   ownerEmailSchema,
   VENUE_LIMITS,
 } from '../../shared/venue'
-import { BrandMark, LanguageToggle, SignOutButton } from '../app-bar'
+import { BrandMark, SignOutButton } from '../app-bar'
 import { useI18n } from '../i18n'
 import { api } from '../lib/api'
-import { localizeError } from '../lib/commands'
 import { CenterNote } from '../lib/session'
 import { stagger } from '../lib/stagger'
 import { Monogram } from '../staff-sign-in'
@@ -54,7 +53,6 @@ export function SiteBar({ children }: { children?: ReactNode }) {
         {t('pricingTitle')}
       </Link>
       {children}
-      <LanguageToggle />
     </header>
   )
 }
@@ -66,7 +64,7 @@ const authConfigSchema = z.object({
 
 /** Email in, sign-in link out; the link comes back here with `#token=`. Also supports Google OAuth. */
 export function SignInPage() {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState<{ email: string; devLink?: string } | null>(
@@ -100,9 +98,9 @@ export function SignInPage() {
     )
     if (err === 'google_not_configured') setError(t('googleNotConfigured'))
     else if (err === 'rate_limited')
-      setError(localizeError('Too many requests. Wait 15 minutes.', lang))
+      setError('Too many requests. Wait 15 minutes.')
     else setError(t('googleFailed'))
-  }, [lang, t])
+  }, [t])
 
   useEffect(() => {
     const siteKey = authConfig?.turnstileSiteKey
@@ -117,6 +115,7 @@ export function SignInPage() {
           target: HTMLElement,
           opts: {
             sitekey: string
+            action: string
             callback: (token: string) => void
             'expired-callback': () => void
           },
@@ -128,6 +127,7 @@ export function SignInPage() {
       if (!win.turnstile) return
       widgetId = win.turnstile.render(el, {
         sitekey: key,
+        action: 'login',
         callback: (token) => setTurnstileToken(token),
         'expired-callback': () => setTurnstileToken(null),
       })
@@ -163,14 +163,14 @@ export function SignInPage() {
           started.current = false
           setVerifying(false)
           if (result.ok) navigate('/account', { replace: true })
-          else setError(localizeError(result.message, lang))
+          else setError(result.message)
         },
       )
     }
     verify()
     window.addEventListener('hashchange', verify)
     return () => window.removeEventListener('hashchange', verify)
-  }, [lang, navigate])
+  }, [navigate])
 
   function handleGoogle() {
     setError(null)
@@ -190,7 +190,6 @@ export function SignInPage() {
       {
         body: {
           email: email.trim(),
-          lang,
           ...(turnstileToken ? { turnstileToken } : {}),
         },
       },
@@ -198,12 +197,7 @@ export function SignInPage() {
     setBusy(false)
     if (result.ok)
       setSent({ email: email.trim(), devLink: result.data.devLink })
-    else
-      setError(
-        result.status === 422
-          ? t('emailInvalid')
-          : localizeError(result.message, lang),
-      )
+    else setError(result.status === 422 ? t('emailInvalid') : result.message)
   }
 
   if (verifying) return <CenterNote>{t('signingIn')}</CenterNote>
@@ -331,9 +325,9 @@ function GoogleIcon() {
   )
 }
 
-/** The signed-in owner's dapur; each opens its admin without another password. */
+/** The signed-in owner's kitchens; each opens its admin without another password. */
 export function AccountPage() {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [account, setAccount] = useState<z.infer<typeof accountSchema> | null>(
     null,
@@ -359,7 +353,7 @@ export function AccountPage() {
       { body: { slug } },
     )
     if (result.ok) window.location.assign(result.data.url)
-    else setError(localizeError(result.message, lang))
+    else setError(result.message)
   }
 
   async function signOut(everywhere = false) {
@@ -476,7 +470,7 @@ function InvitedAdmins({
   admins: string[]
   onChanged: (message: string) => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -490,7 +484,7 @@ function InvitedAdmins({
       body: { email: parsed.data },
     })
     setBusy(false)
-    if (!result.ok) return setError(localizeError(result.message, lang))
+    if (!result.ok) return setError(result.message)
     setEmail('')
     onChanged(t('adminAdded', { email: parsed.data }))
   }
@@ -504,7 +498,7 @@ function InvitedAdmins({
       },
     )
     if (result.ok) onChanged(t('adminRemoved', { email: target }))
-    else setError(localizeError(result.message, lang))
+    else setError(result.message)
   }
 
   return (
@@ -558,7 +552,7 @@ function InvitedAdmins({
   )
 }
 
-/** "Warung Bu Siti" becomes "warung-bu-siti". */
+/** "Siti's Noodle Bar" becomes "siti-s-noodle-bar". */
 function slugFrom(name: string) {
   return name
     .normalize('NFD')
@@ -572,7 +566,7 @@ function slugFrom(name: string) {
 
 const createdSchema = z.object({ slug: z.string(), name: z.string() })
 
-/** An owner creates a dapur: name, address and an admin password for staff devices. */
+/** An owner creates a kitchen: name, address and an admin password for staff devices. */
 function CreateVenue({
   first,
   onCreated,
@@ -580,7 +574,7 @@ function CreateVenue({
   first: boolean
   onCreated: (slug: string, name: string) => void
 }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [open, setOpen] = useState(first)
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
@@ -616,7 +610,7 @@ function CreateVenue({
       body: { name: name.trim(), slug: address, adminPassword: password },
     })
     setBusy(false)
-    if (!result.ok) return setError(localizeError(result.message, lang))
+    if (!result.ok) return setError(result.message)
     onCreated(result.data.slug, result.data.name)
   }
 

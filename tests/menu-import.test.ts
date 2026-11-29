@@ -186,20 +186,15 @@ describe('menu import, bulk changes and delete', () => {
 })
 
 describe('menu templates', () => {
-  it('are valid imports with no repeated item in English and Indonesian', () => {
+  it('are valid imports with no repeated item', () => {
     expect(MENU_TEMPLATES.map((t) => t.name)).toEqual([
       'Restaurant',
       'Coffee shop',
       'Noodles & meatballs',
       'Grilled chicken & rice',
     ])
-    expect(menuTemplates('id').map((t) => t.name)).toEqual([
-      'Rumah makan',
-      'Kedai kopi',
-      'Mi & bakso',
-      'Ayam & lalapan',
-    ])
-    for (const template of [...MENU_TEMPLATES, ...menuTemplates('id')]) {
+    expect(menuTemplates()).toBe(MENU_TEMPLATES)
+    for (const template of MENU_TEMPLATES) {
       const items = templateItems(template, 1)
       expect(
         menuImportSchema.safeParse({ items, hideCurrent: true }).success,

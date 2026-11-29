@@ -336,7 +336,7 @@ function ServiceDay({
   board: BoardMessage | null
   notify: (text: string) => void
 }) {
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const [needsForce, setNeedsForce] = useState(false)
 
   async function change(path: 'open' | 'close', force = false) {
@@ -363,7 +363,7 @@ function ServiceDay({
               className={`size-2.5 rounded-full ${board.serviceOpen ? 'bg-ink' : 'border-2 border-ink'}`}
             />
             {board.serviceOpen
-              ? t('serviceOpen', { day: formatDay(board.serviceDay, lang) })
+              ? t('serviceOpen', { day: formatDay(board.serviceDay) })
               : t('serviceClosed')}
           </p>
         )}

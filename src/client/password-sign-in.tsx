@@ -1,6 +1,6 @@
 import { type SubmitEvent, useState } from 'react'
 import { z } from 'zod'
-import { BrandMark, LanguageToggle } from './app-bar'
+import { BrandMark } from './app-bar'
 import { useI18n } from './i18n'
 import { type ApiResult, api } from './lib/api'
 import { CenterNote } from './lib/session'
@@ -38,9 +38,6 @@ export function PasswordSignIn({
 
   return (
     <CenterNote>
-      <div className="fixed top-4 right-4">
-        <LanguageToggle />
-      </div>
       <form
         onSubmit={submit}
         className="grid w-[min(24rem,calc(100vw-3rem))] gap-6 text-left"
