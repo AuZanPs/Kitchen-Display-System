@@ -332,9 +332,7 @@ export class VenueRoom extends DurableObject<Env> {
     // Guesses from many addresses share one daily cap of misses, like staff
     // PINs. The owner still gets in from the site, and a new password lifts it.
     const now = Date.now()
-    if (
-      isLockedOut(this.db, ADMIN_DAY_KEY, ADMIN_WRONG_PER_DAY, DAY_MS, now)
-    ) {
+    if (isLockedOut(this.db, ADMIN_DAY_KEY, ADMIN_WRONG_PER_DAY, DAY_MS, now)) {
       return fail(
         429,
         'rate_limited',

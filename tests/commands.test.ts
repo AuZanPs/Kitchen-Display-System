@@ -226,7 +226,9 @@ describe('changes', () => {
       changePending: true,
       version: 2,
     })
-    expect(order.pendingChanges[0]?.summary).toBe('Moved from Table 7 to Table 3')
+    expect(order.pendingChanges[0]?.summary).toBe(
+      'Moved from Table 7 to Table 3',
+    )
 
     const same = await rejected(
       await postCommand(orderId, {

@@ -153,18 +153,18 @@ test('a paired tablet sends an order that appears on the paired TV without reloa
   await admin.getByLabel('Category').fill('Drinks')
   await admin.getByRole('button', { name: 'Save' }).click()
   await expect(admin.getByText('Iced Coffee E2E saved')).toBeVisible()
-  await expect(tablet.getByRole('button', { name: /Iced Coffee E2E/ })).toBeVisible(
-    { timeout: 5_000 },
-  )
+  await expect(
+    tablet.getByRole('button', { name: /Iced Coffee E2E/ }),
+  ).toBeVisible({ timeout: 5_000 })
 
   await admin
     .getByRole('listitem')
     .filter({ hasText: 'Orange Juice' })
     .getByRole('switch')
     .uncheck()
-  await expect(tablet.getByRole('button', { name: /Orange Juice/ })).toBeDisabled(
-    { timeout: 5_000 },
-  )
+  await expect(
+    tablet.getByRole('button', { name: /Orange Juice/ }),
+  ).toBeDisabled({ timeout: 5_000 })
   await admin.screenshot({
     path: 'test-results/admin-menu.png',
     fullPage: true,

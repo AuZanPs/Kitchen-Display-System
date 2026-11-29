@@ -219,9 +219,7 @@ site.get('/api/site/auth/google/callback', async (c) => {
     const email = userParsed.data.email
     // Google vouched for the address, so it counts towards the sign-up caps
     // once and never again.
-    if (
-      !(await dir.allowSignup(email, await ipHash(c), true, SIGNUP_LIMITS))
-    ) {
+    if (!(await dir.allowSignup(email, await ipHash(c), true, SIGNUP_LIMITS))) {
       logEvent('info', 'sign_up_cap_reached', {})
       return c.redirect('/sign-in?error=rate_limited', 302)
     }

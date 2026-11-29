@@ -18,11 +18,7 @@ const t: Translate = (key, vars) =>
     .replace(
       /\{(\w+)\|([^|}]*)\|([^}]*)\}/g,
       (match, name: string, one: string, other: string) =>
-        vars && name in vars
-          ? Number(vars[name]) === 1
-            ? one
-            : other
-          : match,
+        vars && name in vars ? (Number(vars[name]) === 1 ? one : other) : match,
     )
     .replace(/\{(\w+)\}/g, (match, name: string) =>
       vars && name in vars ? String(vars[name]) : match,

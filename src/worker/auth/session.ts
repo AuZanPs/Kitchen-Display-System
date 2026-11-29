@@ -113,12 +113,7 @@ export async function hasSuperSession(c: Ctx): Promise<boolean> {
   const value = getCookie(c, SUPER_COOKIE)
   if (!secret || !value || !c.env.SUPER_ADMIN_PASSWORD) return false
   const [exp, signature] = value.split('.')
-  if (
-    !exp ||
-    !signature ||
-    !DIGITS.test(exp) ||
-    !(Number(exp) > Date.now())
-  ) {
+  if (!exp || !signature || !DIGITS.test(exp) || !(Number(exp) > Date.now())) {
     return false
   }
   const expected = await hmacHex(secret, await superMessage(c.env, exp))

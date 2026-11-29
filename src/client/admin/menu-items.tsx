@@ -582,9 +582,8 @@ export function MenuItems({
           const from = renaming
           if (from === null) return
           const targetCategory =
-            categories.find(
-              (c) => c !== from && localizeMenuText(c) === to,
-            ) ?? to
+            categories.find((c) => c !== from && localizeMenuText(c) === to) ??
+            to
           const ok = await apply(
             all
               .filter((i) => i.category === from)

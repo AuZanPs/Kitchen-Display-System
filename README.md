@@ -6,16 +6,16 @@ The interface is in English. Prices are in Indonesian rupiah (IDR) and service d
 
 ## Screens
 
-| Path | Device | What it does |
-|---|---|---|
-| `/`, `/how-it-works`, `/pricing` (bare domain) | any browser | Homepage with a live order demo, a walkthrough of the product, and plans |
-| `/sign-in`, `/account` (bare domain) | any browser | Owner sign-in by email link or Google; the owner's kitchens and invited admins |
-| `/super` (`console.` host) | laptop | Create kitchens, set owner email and admin password, rename, switch on or off |
-| `/enroll` | any new device | Shows a 6-digit code to pair the device |
-| `/waiter` | tablet | Table, menu, item options, notes and allergies, review, send; table service with add items, move table, cancel request, served |
-| `/kitchen` | phone | Accept (allergies must be confirmed), accept changes, confirm cancellations, mark ready, control the TV pages |
-| `/tv` | TV, 1920×1080 | Read-only board in three lanes, pages that rotate when a lane is full, live/offline state |
-| `/admin` | laptop or phone | Overview, menu and tables, staff PINs, device pairing, history with timeline and CSV/JSON export, settings |
+| Path                                           | Device          | What it does                                                                                                                   |
+| ---------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `/`, `/how-it-works`, `/pricing` (bare domain) | any browser     | Homepage with a live order demo, a walkthrough of the product, and plans                                                       |
+| `/sign-in`, `/account` (bare domain)           | any browser     | Owner sign-in by email link or Google; the owner's kitchens and invited admins                                                 |
+| `/super` (`console.` host)                     | laptop          | Create kitchens, set owner email and admin password, rename, switch on or off                                                  |
+| `/enroll`                                      | any new device  | Shows a 6-digit code to pair the device                                                                                        |
+| `/waiter`                                      | tablet          | Table, menu, item options, notes and allergies, review, send; table service with add items, move table, cancel request, served |
+| `/kitchen`                                     | phone           | Accept (allergies must be confirmed), accept changes, confirm cancellations, mark ready, control the TV pages                  |
+| `/tv`                                          | TV, 1920×1080   | Read-only board in three lanes, pages that rotate when a lane is full, live/offline state                                      |
+| `/admin`                                       | laptop or phone | Overview, menu and tables, staff PINs, device pairing, history with timeline and CSV/JSON export, settings                     |
 
 ## How it works
 
